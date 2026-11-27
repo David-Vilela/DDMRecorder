@@ -1,0 +1,52 @@
+DDOCR - third-party software
+============================
+
+DDOCR (the screen-reading extension of DDMRecorder) is built on the following open-source software.
+Thank you to all of these projects and their contributors.
+
+Changes made by DDMRecorder: the DLLs below are the ones from the Tesseract-OCR 5 build for Windows made by
+the Mannheim University Library (UB Mannheim). The only change is that debug information (the .debug_*
+sections and the COFF symbol table) was removed from the files to make the download smaller. Because of
+this change, the original digital signature of libtesseract-5.dll was also removed. No code was changed.
+
+Component               File(s)                         License
+---------------------   -----------------------------   ------------------------------------------------
+Tesseract OCR 5         libtesseract-5.dll              Apache-2.0 (see tesseract\LICENSE)
+                                                        https://github.com/tesseract-ocr/tesseract
+Tesseract language      tessdata\eng.traineddata,       Apache-2.0
+data (tessdata_fast)    tessdata\por.traineddata        https://github.com/tesseract-ocr/tessdata_fast
+Windows build           (all DLLs below)                UB Mannheim: https://github.com/UB-Mannheim/tesseract
+Leptonica               libleptonica-6.dll              BSD-2-Clause style (Leptonica license)
+                                                        http://www.leptonica.org
+libarchive              libarchive-13.dll               BSD-2-Clause
+libb2 (BLAKE2)          libb2-1.dll                     CC0-1.0
+bzip2                   libbz2-1.dll                    bzip2 license (BSD-style)
+OpenSSL 3               libcrypto-3-x64.dll             Apache-2.0
+libdeflate              libdeflate.dll                  MIT
+Expat                   libexpat-1.dll                  MIT
+GCC runtime             libgcc_s_seh-1.dll,             GPL-3.0 with the GCC Runtime Library Exception
+                        libstdc++-6.dll                 https://gcc.gnu.org
+giflib                  libgif-7.dll                    MIT
+GNU libiconv            libiconv-2.dll                  LGPL-2.1-or-later
+                                                        Source: https://www.gnu.org/software/libiconv/
+JBIG-KIT                libjbig-0.dll                   GPL-2.0-or-later
+                                                        Source: https://www.cl.cam.ac.uk/~mgk25/jbigkit/
+libjpeg-turbo           libjpeg-8.dll                   IJG, BSD-3-Clause and zlib licenses
+LERC                    libLerc.dll                     Apache-2.0
+LZ4                     liblz4.dll                      BSD-2-Clause
+XZ Utils (liblzma)      liblzma-5.dll                   0BSD
+OpenJPEG                libopenjp2-7.dll                BSD-2-Clause
+libpng                  libpng16-16.dll                 libpng license
+libtiff                 libtiff-6.dll                   libtiff license (BSD-style)
+libwebp                 libwebp-7.dll, libwebpmux-3.dll, BSD-3-Clause
+                        libsharpyuv-0.dll
+mingw-w64 winpthreads   libwinpthread-1.dll             MIT-style (mingw-w64)
+Zstandard               libzstd.dll                     BSD-3-Clause
+zlib                    zlib1.dll                       zlib license
+NumPy                   python\numpy, python\numpy.libs BSD-3-Clause; bundles OpenBLAS (BSD-3-Clause) and
+                                                        the GCC Fortran runtime (GPL-3.0 with the GCC Runtime
+                                                        Library Exception). See numpy\ for the full texts.
+
+The source code of every component is available at the project pages above. The GPL and LGPL components
+(JBIG-KIT, GNU libiconv) are unmodified dynamic libraries from the UB Mannheim build; their source code is
+at the addresses listed above.

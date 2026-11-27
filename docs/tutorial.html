@@ -1,0 +1,679 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DDMRecorder — User Guide</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --fg: #1c1c1a; --muted: #5f5f59; --card: #ffffff; --line: #deded8;
+    --accent: #1a5fb4; --accent-soft: #e6effa; --warn: #8a5a00; --warn-soft: #fff4dc;
+    --tip: #1b5e20; --tip-soft: #e8f5e9; --kbd: #f0f0ec; --code: #f0f0ec;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161615; --fg: #ececea; --muted: #a4a49d; --card: #1f1f1e; --line: #353533;
+      --accent: #78aef0; --accent-soft: #1c2a3b; --warn: #f0c060; --warn-soft: #33290f;
+      --tip: #8fd694; --tip-soft: #182a19; --kbd: #2a2a28; --code: #2a2a28;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 "Segoe UI", system-ui, sans-serif; }
+  a { color: var(--accent); }
+  .layout { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 40px; padding: 32px 24px 80px; }
+  nav.toc { position: sticky; top: 16px; align-self: start; max-height: calc(100vh - 32px); overflow: auto;
+            font-size: 14px; border-right: 1px solid var(--line); padding-right: 16px; }
+  nav.toc h2 { font-size: 13px; text-transform: none; color: var(--muted); margin: 0 0 8px; }
+  nav.toc ol { list-style: none; margin: 0; padding: 0; }
+  nav.toc li { margin: 2px 0; }
+  nav.toc ol ol { padding-left: 14px; margin-bottom: 6px; }
+  nav.toc a { color: var(--fg); text-decoration: none; display: block; padding: 2px 6px; border-radius: 6px; }
+  nav.toc a:hover { background: var(--accent-soft); }
+  nav.toc > ol > li > a { font-weight: 600; margin-top: 8px; }
+  main { min-width: 0; }
+  header.hero h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 8px; }
+  header.hero p { margin: 4px 0; color: var(--muted); max-width: 70ch; }
+  .hurry { display: inline-block; margin-top: 12px; padding: 8px 14px; border-radius: 8px; background: var(--accent-soft);
+           text-decoration: none; font-weight: 600; }
+  h2.part { font-size: 1.55rem; margin: 64px 0 4px; padding-top: 16px; border-top: 2px solid var(--line); }
+  .part-sub { color: var(--muted); margin: 0 0 20px; }
+  h3 { font-size: 1.2rem; margin: 36px 0 8px; }
+  h4 { font-size: 1rem; margin: 22px 0 6px; }
+  p, li { max-width: 75ch; }
+  ol.steps > li { margin: 8px 0; }
+  kbd { font: 600 0.85em/1 "Segoe UI", system-ui, sans-serif; background: var(--kbd); border: 1px solid var(--line);
+        border-bottom-width: 2px; border-radius: 5px; padding: 3px 6px; white-space: nowrap; }
+  code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 0.9em; background: var(--code); padding: 1px 5px; border-radius: 4px; }
+  .ui { font-weight: 600; }
+  .note, .tip, .warn { border-radius: 8px; padding: 10px 14px; margin: 14px 0; max-width: 75ch; }
+  .note { background: var(--accent-soft); }
+  .tip { background: var(--tip-soft); }
+  .warn { background: var(--warn-soft); }
+  .note strong:first-child, .tip strong:first-child, .warn strong:first-child { display: inline-block; margin-right: 4px; }
+  figure { margin: 18px 0 24px; max-width: 100%; }
+  figure .shot { position: relative; display: inline-block; max-width: 100%; }
+  figure img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px;
+               box-shadow: 0 2px 10px rgba(0, 0, 0, .08); background: var(--card); }
+  figcaption { font-size: 14px; color: var(--muted); margin-top: 8px; max-width: 75ch; }
+  .badge { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%);
+           width: 28px; height: 28px; border-radius: 50%; background: #d32f2f; color: #fff; font-weight: 700;
+           font-size: 15px; display: grid; place-items: center; box-shadow: 0 0 0 3px #fff; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0 20px; font-size: 15px; background: var(--card);
+          border: 1px solid var(--line); border-radius: 8px; overflow: hidden; display: block; overflow-x: auto; }
+  thead th { background: var(--accent-soft); text-align: left; }
+  th, td { padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tbody tr:last-child td { border-bottom: none; }
+  td:first-child { white-space: nowrap; }
+  .tldr { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 20px 16px; }
+  .tldr li { margin: 6px 0; }
+  .back { font-size: 14px; }
+  .rights { margin-top: 48px; font-size: 13px; color: var(--muted); }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; gap: 16px; padding: 20px 16px 60px; }
+    nav.toc { position: static; max-height: none; border-right: none; border-bottom: 1px solid var(--line); padding: 0 0 16px; }
+    header.hero h1 { font-size: 1.6rem; }
+    .badge { width: 22px; height: 22px; font-size: 12px; box-shadow: 0 0 0 2px #fff; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<nav class="toc" aria-label="Contents">
+  <h2>Contents</h2>
+  <ol>
+    <li><a href="#part1">Part 1 — Tutorial: your first macro</a>
+      <ol>
+        <li><a href="#what">What the app does</a></li>
+        <li><a href="#open">Open the app</a></li>
+        <li><a href="#record">Record</a></li>
+        <li><a href="#library">Find it in the library</a></li>
+        <li><a href="#play">Play it</a></li>
+        <li><a href="#steps">Look at the steps</a></li>
+        <li><a href="#change">Make a small change</a></li>
+        <li><a href="#learned">What you learned</a></li>
+      </ol>
+    </li>
+    <li><a href="#part2">Part 2 — How-to guides</a>
+      <ol>
+        <li><a href="#h-repeat">Repeat a macro</a></li>
+        <li><a href="#h-keys">Assign or clear an F key</a></li>
+        <li><a href="#h-edit">Edit steps</a></li>
+        <li><a href="#h-folders">Organize the library</a></li>
+        <li><a href="#h-blocks">Blocks: If/Else, While, When, Repeat, Go to</a></li>
+        <li><a href="#h-image">Check a color on screen</a></li>
+        <li><a href="#h-text">Check for text on screen</a></li>
+        <li><a href="#h-teach">Teach DDOCR a game's text</a></li>
+        <li><a href="#h-when">Wait for something with When</a></li>
+        <li><a href="#h-vars">Use variables</a></li>
+        <li><a href="#h-icons">Read hearts or a health bar</a></li>
+        <li><a href="#h-games">3D games and the camera</a></li>
+        <li><a href="#h-options">Hotkeys, sounds, language, colors</a></li>
+        <li><a href="#h-files">Import, export, recover</a></li>
+      </ol>
+    </li>
+    <li><a href="#part3">Part 3 — Reference</a>
+      <ol>
+        <li><a href="#r-shortcuts">Keyboard shortcuts</a></li>
+        <li><a href="#r-steps">Step types</a></li>
+        <li><a href="#r-columns">Step list columns</a></li>
+        <li><a href="#r-options">Options window</a></li>
+        <li><a href="#r-files">Files and folders</a></li>
+      </ol>
+    </li>
+    <li><a href="#part4">Part 4 — Explanation</a>
+      <ol>
+        <li><a href="#e-timing">How timing works</a></li>
+        <li><a href="#e-camera">Why games need relative mouse</a></li>
+        <li><a href="#e-limits">Limitations</a></li>
+        <li><a href="#e-antivirus">If Windows or the antivirus warns</a></li>
+        <li><a href="#e-thanks">Acknowledgments</a></li>
+      </ol>
+    </li>
+    <li><a href="#part5">Part 5 — TL;DR</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="hero">
+  <h1>DDMRecorder — User Guide</h1>
+  <p><strong>DDMRecorder</strong> (David's Macro Recorder) records what you do with the mouse and keyboard once, then replays it with a single key, with the same timing.</p>
+  <p>Windows only. Nothing to install: unzip the folder and open <code>DDMRecorder.exe</code>.</p>
+  <a class="hurry" href="#part5">In a hurry? Jump to the TL;DR →</a>
+</header>
+
+<!-- ===================================================================== PART 1 -->
+<h2 class="part" id="part1" data-tab="1 · Your first macro">Part 1 — Tutorial: your first macro</h2>
+<p class="part-sub">A 10-minute lesson. Follow the steps in order; at the end you will have recorded, played and edited a macro that types text in Notepad.</p>
+
+<h3 id="what">1. What the app does</h3>
+<p>A <strong>macro</strong> is a recording of your actions: mouse moves, clicks, scrolling and key presses. Each action becomes a <strong>step</strong>, and each step remembers how long to wait before it runs. When you play the macro, the app repeats every step with the same timing.</p>
+<figure>
+  <div class="shot">
+    <picture><source media="(prefers-color-scheme: dark)" srcset="img/en-dark/main-window.png"><img src="img/en-light/main-window.png" alt="The main window of DDMRecorder with five numbered areas" width="1256" height="759"></picture>
+    <span class="badge" style="--x:32.9%;--y:7.0%">1</span>
+    <span class="badge" style="--x:1.6%;--y:12.4%">2</span>
+    <span class="badge" style="--x:17.0%;--y:40.3%">3</span>
+    <span class="badge" style="--x:17.0%;--y:83.9%">4</span>
+    <span class="badge" style="--x:66.1%;--y:56.7%">5</span>
+  </div>
+  <figcaption>The main window.
+    <strong>1</strong> Toolbar: Record, Save recording, Discard, Play selected, Stop, Options, Tutorial (opens this guide).
+    <strong>2</strong> Status bar: <span class="ui">READY</span>, <span class="ui">● RECORDING</span> or <span class="ui">▶ PLAYING</span>, and which keys to press.
+    <strong>3</strong> Macro library: all your macros, optionally in folders.
+    <strong>4</strong> Hotkeys F1–F12: which macro each F key plays. The same key blocks appear next to the macro names in the library.
+    <strong>5</strong> Editor: the settings and the list of steps of the selected macro.</figcaption>
+</figure>
+
+<h3 id="open">2. Open the app</h3>
+<ol class="steps">
+  <li>Open the <code>DDMRecorder</code> folder.</li>
+  <li>Double-click <code>DDMRecorder.exe</code>.</li>
+</ol>
+<div class="note"><strong>Note:</strong> only one copy of the app runs at a time. If it is already open, the app brings its window to the front. If Windows or the antivirus warns the first time, see <a href="#e-antivirus">If Windows or the antivirus warns</a>.</div>
+
+<h3 id="record">3. Record</h3>
+<p>The app listens to a few keys even while you work in another program. The three you need now are <strong>Ctrl</strong> shortcuts: hold <kbd>Ctrl</kbd> and press the letter.</p>
+<table>
+  <thead><tr><th>Key</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>R</kbd></td><td>Start recording</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>Stop and <strong>save</strong> the recording</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>J</kbd></td><td>Stop and <strong>discard</strong> the recording</td></tr>
+  </tbody>
+</table>
+<ol class="steps">
+  <li>Open <strong>Notepad</strong> and click inside it, so it is the active window.</li>
+  <li>Press <kbd>Ctrl</kbd>+<kbd>R</kbd>. You hear a short sound and the status bar turns red and reads <span class="ui">● RECORDING</span>.</li>
+  <li>Type <code>hello 123</code>.</li>
+  <li>Press <kbd>Ctrl</kbd>+<kbd>E</kbd>. You hear another sound: the macro is saved.</li>
+</ol>
+<figure>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="img/en-dark/recording.png"><img src="img/en-light/recording.png" alt="Status bar in red while recording, showing the number of events and the save and discard keys" width="1256" height="120"></picture>
+  <figcaption>While recording, the status bar is red and shows how many events were captured and which keys save or discard.</figcaption>
+</figure>
+<div class="tip"><strong>Pro tip:</strong> while the app is open, it keeps <kbd>Ctrl</kbd>+<kbd>R</kbd> for itself (for example, it no longer reloads a page in your browser). If that gets in the way, you can choose other keys in <span class="ui">Options &gt; Hotkeys</span> (see <a href="#h-options">Part 2</a>).</div>
+
+<h3 id="library">4. Find it in the library</h3>
+<p>Go back to the DDMRecorder window. Your recording is in the <span class="ui">Macro library</span>, named <code>Macro 1</code>. It also got the first free F key, so a small <kbd>F1</kbd> key appears next to its name (if F1 was already taken, it gets the next free one).</p>
+
+<h3 id="play">5. Play it</h3>
+<ol class="steps">
+  <li>Open a new, empty Notepad window and click inside it.</li>
+  <li>Press <kbd>F1</kbd>. Notepad types <code>hello 123</code> at the same speed you did.</li>
+  <li>Want to stop a macro in the middle? Press <kbd>Ctrl</kbd>+<kbd>K</kbd>. Playback stops immediately, and any key or mouse button the macro was holding is released.</li>
+</ol>
+<div class="warn"><strong>Important:</strong> while a macro is playing, don't use the mouse or keyboard. You and the macro would fight over the cursor. If something goes wrong, press <kbd>Ctrl</kbd>+<kbd>K</kbd>.</div>
+<p>You can also select the macro in the library and click <span class="ui">Play selected</span>.</p>
+
+<h3 id="steps">6. Look at the steps</h3>
+<p>Click your macro in the library. The editor on the right lists its steps: every letter is two steps, <span class="ui">Key ↓ press</span> and <span class="ui">Key ↑ release</span>.</p>
+<figure>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="img/en-dark/first-macro-steps.png"><img src="img/en-light/first-macro-steps.png" alt="Step list of the recorded macro with key press and key release steps" width="828" height="633"></picture>
+  <figcaption>Each row is one step. <span class="ui">Delay (ms)</span> is how long the app waits before that step; <span class="ui">Time (s)</span> is when it happens since the start; <span class="ui">Detail</span> shows the key.</figcaption>
+</figure>
+
+<h3 id="change">7. Make a small change</h3>
+<ol class="steps">
+  <li><strong>Rename the macro:</strong> click the <span class="ui">Name</span> field above the steps, type <code>Hello test</code> and press <kbd>Enter</kbd>.</li>
+  <li><strong>Add a pause:</strong> double-click the <span class="ui">Delay (ms)</span> cell of the first <span class="ui">Key ↓ press</span> step, type <code>2000</code> and press <kbd>Enter</kbd>. The macro now waits 2 seconds before typing.</li>
+  <li>Press <kbd>F1</kbd> in an empty Notepad to see the difference.</li>
+  <li><strong>Changed your mind?</strong> Click the step list and press <kbd>Ctrl</kbd>+<kbd>Z</kbd> to undo, <kbd>Ctrl</kbd>+<kbd>Y</kbd> to redo.</li>
+</ol>
+<div class="note"><strong>Note:</strong> there is no Save button for edits. Every change is saved right away.</div>
+
+<h3 id="learned">8. What you learned</h3>
+<ul>
+  <li><kbd>Ctrl</kbd>+<kbd>R</kbd> records, <kbd>Ctrl</kbd>+<kbd>E</kbd> saves, <kbd>Ctrl</kbd>+<kbd>J</kbd> discards.</li>
+  <li><kbd>F1</kbd>–<kbd>F12</kbd> play macros; <kbd>Ctrl</kbd>+<kbd>K</kbd> stops them.</li>
+  <li>A macro is a list of steps, and you can edit each step directly in the list.</li>
+</ul>
+<p>Next: <a href="#part2">Part 2</a> has short recipes for specific tasks, like repeating a macro or reacting to what is on the screen.</p>
+
+<!-- ===================================================================== PART 2 -->
+<h2 class="part" id="part2" data-tab="2 · How-to guides">Part 2 — How-to guides</h2>
+<p class="part-sub">Short recipes. Each one solves one problem. Pick the one you need.</p>
+
+<h3 id="h-repeat">Repeat a macro several times or nonstop</h3>
+<ol class="steps">
+  <li>Select the macro in the library.</li>
+  <li>In the editor, set <span class="ui">Run</span> to the number of times. <code>0</code> means nonstop, until you press <kbd>Ctrl</kbd>+<kbd>K</kbd>.</li>
+  <li>Optional: <span class="ui">Delay before repeating</span> (ms between one run and the next) and <span class="ui">Initial delay</span> (ms before the first run).</li>
+  <li>Optional: tick <span class="ui">Sound when done</span> to hear two beeps when the macro finishes by itself (not when you stop it).</li>
+</ol>
+
+<h3 id="h-keys">Assign or clear an F key</h3>
+<ul>
+  <li><strong>Assign:</strong> select the macro and choose a key in the <span class="ui">Hotkey</span> field of the editor. If that key already has a macro, the app asks before replacing it.</li>
+  <li><strong>Clear one key:</strong> click the key in the <span class="ui">Hotkeys F1–F12</span> panel and click <span class="ui">Clear this key</span>, or choose <span class="ui">—</span> in the Hotkey field.</li>
+  <li><strong>Clear all keys:</strong> click <span class="ui">Clear all keys</span> and confirm. The macros stay in the library; only the keys become free.</li>
+  <li>Clicking a key in the panel selects its macro in the library.</li>
+</ul>
+
+<h3 id="h-edit">Edit steps</h3>
+<p>First click the step list, so keyboard shortcuts act on it.</p>
+<table>
+  <thead><tr><th>To…</th><th>Do this</th></tr></thead>
+  <tbody>
+    <tr><td>Change a delay, X or Y</td><td>Double-click the cell, type, <kbd>Enter</kbd> (<kbd>Tab</kbd> goes to the next row, <kbd>Esc</kbd> cancels)</td></tr>
+    <tr><td>Change the key of a key step</td><td>Double-click its <span class="ui">Detail</span> cell and press the new key. The matching release step changes too.</td></tr>
+    <tr><td>Change everything in a step</td><td>Double-click another column, press <kbd>Enter</kbd>, or click <span class="ui">Edit</span></td></tr>
+    <tr><td>Add a step</td><td>Right-click the row above where it should go (or select it and click <span class="ui">Insert</span>), then pick the type. <span class="ui">Capture mouse position (3 s)</span> lets you point at the spot.</td></tr>
+    <tr><td>Move steps</td><td>Select them and click <span class="ui">↑</span> / <span class="ui">↓</span>. Hold the button to keep moving.</td></tr>
+    <tr><td>Copy / cut / paste</td><td><kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>Ctrl</kbd>+<kbd>X</kbd> / <kbd>Ctrl</kbd>+<kbd>V</kbd>. Pasting goes after the selected step, also in another macro.</td></tr>
+    <tr><td>Find a step</td><td><kbd>Ctrl</kbd>+<kbd>F</kbd> opens <span class="ui">Find step</span> above the step list. Type any part of the step (action, key, detail, group name). <kbd>Enter</kbd> or <kbd>F3</kbd> goes to the next match, <kbd>Shift</kbd>+<kbd>Enter</kbd> or <kbd>Shift</kbd>+<kbd>F3</kbd> to the previous one, <kbd>Esc</kbd> closes it. Hidden mouse moves are not searched.</td></tr>
+    <tr><td>Duplicate / delete</td><td><span class="ui">Duplicate</span> / <span class="ui">Delete</span> (or the <kbd>Delete</kbd> key)</td></tr>
+    <tr><td>Merge many small mouse moves into one</td><td>Select consecutive moves and press <kbd>Ctrl</kbd>+<kbd>M</kbd> (or <span class="ui">Merge</span>)</td></tr>
+    <tr><td>Speed up or slow down a macro</td><td><span class="ui">Delays</span>: change delays by a %, set a fixed value, or add ms. 50% on all steps = twice as fast.</td></tr>
+    <tr><td>Hide the hundreds of mouse-move rows</td><td>Untick <span class="ui">Show mouse moves</span></td></tr>
+  </tbody>
+</table>
+<figure>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="img/en-dark/insert-step.png"><img src="img/en-light/insert-step.png" alt="The Insert step window with the type set to If (condition) and the Condition kind menu" width="490" height="301"></picture>
+  <figcaption><span class="ui">Insert</span> adds a new step after the selected one. The fields change with the chosen type.</figcaption>
+</figure>
+
+<h3 id="h-folders">Organize the library</h3>
+<ul>
+  <li><strong>New empty macro:</strong> click <span class="ui">New</span>, then add steps with <span class="ui">Insert</span>.</li>
+  <li><strong>Reorder:</strong> drag a macro up or down. A blue line shows where it will land.</li>
+  <li><strong>New folder:</strong> click <span class="ui">New folder</span>, type the name, press <kbd>Enter</kbd>. If several macros are selected, they go into the new folder.</li>
+  <li><strong>Put a macro in a folder:</strong> drag it onto the <em>middle</em> of the folder's row (the folder turns blue) and drop. Or right-click it &gt; <span class="ui">Move to folder</span>.</li>
+  <li><strong>Take it out:</strong> drag it onto a macro outside any folder, or right-click &gt; <span class="ui">Remove from folder</span>.</li>
+  <li><strong>Rename a folder:</strong> select it and press <kbd>F2</kbd>.</li>
+  <li><strong>Folders on disk:</strong> each library folder is a real folder in <code>macros</code>, and each macro file has the macro's name. With the app closed, you can also organize in File Explorer: move a file into another folder, or create a folder in <code>macros</code>. The next time the app opens, the library follows what is on disk.</li>
+  <li><strong>Delete a folder:</strong> select it and press <kbd>Delete</kbd>. <span class="ui">Yes</span> deletes only the folder (the macros stay); <span class="ui">Delete macros inside the folder</span> deletes the folder and sends its macros to the trash folder.</li>
+  <li><strong>Select several macros:</strong> <kbd>Ctrl</kbd>+click, <kbd>Shift</kbd>+click or <kbd>Ctrl</kbd>+<kbd>A</kbd>, then Duplicate, Delete or Export them together.</li>
+</ul>
+<figure>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="img/en-dark/library-folders.png"><img src="img/en-light/library-folders.png" alt="The macro library with a folder open and macros inside it" width="404" height="383"></picture>
+  <figcaption>A folder groups macros. Click the small arrow (or double-click the folder) to open or close it.</figcaption>
+</figure>
+<figure>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="img/en-dark/delete-folder.png"><img src="img/en-light/delete-folder.png" alt="Delete folder dialog with three buttons" width="505" height="157"></picture>
+  <figcaption>Deleting a folder never deletes macros unless you choose <span class="ui">Delete macros inside the folder</span>.</figcaption>
+</figure>
+
+<h3 id="h-blocks">Groups, If / Else, While, When, Repeat and Go to</h3>
+<p>These are <strong>blocks</strong>: a start row, the steps inside, and an <span class="ui">end</span> row. The <span class="ui">Group(s)</span> column shows the block names; click the small arrow to collapse a block into one row.</p>
+<p>Each block gets its own color, so you can see where it starts and ends. A block inside another block uses a lighter shade of its color. The <span class="ui">Else</span> row always keeps its own color.</p>
+<figure>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="img/en-dark/steps-blocks.png"><img src="img/en-light/steps-blocks.png" alt="Step list with a group, an If with an Else, a Repeat block, a While block and a Go to step" width="828" height="633"></picture>
+  <figcaption>From top to bottom: a Group, an If with an Else, a Repeat 3×, a While and a Go to.</figcaption>
+</figure>
+<table>
+  <thead><tr><th>Block</th><th>What it does</th><th>How to create it</th></tr></thead>
+  <tbody>
+    <tr><td>Group</td><td>Only organizes. Playback doesn't change.</td><td>Select steps and press <kbd>Ctrl</kbd>+<kbd>G</kbd>, or double-click the <span class="ui">Group(s)</span> column of the first step and then of the last.</td></tr>
+    <tr><td>If</td><td>Runs the steps inside only when the condition is true; otherwise skips to after <span class="ui">end</span>.</td><td><span class="ui">Insert</span> &gt; <span class="ui">If</span>, then set the condition (<a href="#h-image">Compare image</a>).</td></tr>
+    <tr><td>Else</td><td>Inside an If or When: the steps after the Else row run when the condition is <em>false</em> (or the When runs out of time).</td><td>Select a step inside the If or When, <span class="ui">Insert</span> &gt; <span class="ui">Else</span>. One per block.</td></tr>
+    <tr><td>While</td><td>Repeats the steps inside while the condition is true (checked at the start of each round).</td><td><span class="ui">Insert</span> &gt; <span class="ui">While</span>.</td></tr>
+    <tr><td>When</td><td>Waits for the condition: checks it every N ms, up to a time limit. Enters as soon as it is true; if time runs out, skips the block (or runs its Else).</td><td><span class="ui">Insert</span> &gt; <span class="ui">When</span>. See <a href="#h-when">Wait for something with When</a>.</td></tr>
+    <tr><td>Repeat N times</td><td>Repeats the steps inside N times. <code>0</code> = nonstop.</td><td><span class="ui">Insert</span> &gt; <span class="ui">Repeat N times</span>. Double-click its Detail to change N.</td></tr>
+    <tr><td>Go to step #</td><td>Jumps to another step number and continues from there (a single row, not a block).</td><td><span class="ui">Insert</span> &gt; <span class="ui">Go to step #</span>. The number follows the target step if you move it.</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li>With steps selected, <span class="ui">Insert</span> offers to <span class="ui">Put the selected steps inside the block</span>.</li>
+  <li>Delete on an <span class="ui">end</span> row removes the block but keeps the steps inside (same as <span class="ui">Ungroup</span>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd>).</li>
+  <li><kbd>Ctrl</kbd>+<kbd>K</kbd> stops any loop, even an endless one.</li>
+</ul>
+
+<h3 id="h-image">Check a color on screen (Compare image)</h3>
+<p>If, While and When need a <strong>condition</strong>. Pick its kind in <span class="ui">Condition</span> (in <span class="ui">Insert</span> or <span class="ui">Edit</span>): <span class="ui">Image (pixel colors)</span>, <span class="ui">Text on screen (OCR)</span> or <span class="ui">Variable</span>. An image condition asks "is this point of the screen red right now?". You choose one or more points.</p>
+<h4>Option A — point with the mouse</h4>
+<ol class="steps">
+  <li>Double-click the <span class="ui">Detail</span> of an If, While or When row (or click <span class="ui">Edit condition</span> in Insert/Edit).</li>
+  <li>Put the mouse over the point in the game or program and press <kbd>Ctrl</kbd>+<kbd>R</kbd>. The position and color are added to the list. Repeat for more points.</li>
+  <li>Press <kbd>Ctrl</kbd>+<kbd>E</kbd> to save and close (<kbd>Ctrl</kbd>+<kbd>J</kbd> cancels). These work even with the game in front.</li>
+</ol>
+<h4>Option B — when the mouse doesn't work (games that control the cursor)</h4>
+<ol class="steps">
+  <li>In the Compare image window, click <span class="ui">Screenshot in 3 s</span> and switch to the game.</li>
+  <li>After 3 seconds the app takes a screenshot and shows it at 50% size.</li>
+  <li>Click the point on the image. Mouse wheel = zoom, drag with the wheel pressed = move the image, right-click a yellow marker = remove that pixel.</li>
+</ol>
+<figure>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="img/en-dark/compare-image.png"><img src="img/en-light/compare-image.png" alt="Compare image window with two pixels and the live result" width="690" height="543"></picture>
+  <figcaption>The <span class="ui">On screen now</span> column and the result bar update live, so you can check the condition before saving.</figcaption>
+</figure>
+<figure>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="img/en-dark/screenshot-viewer.png"><img src="img/en-light/screenshot-viewer.png" alt="Screenshot window with a yellow numbered marker on a chosen pixel" width="716" height="535"></picture>
+  <figcaption>The screenshot window. Yellow squares mark the pixels already in the list.</figcaption>
+</figure>
+<p><strong>Combine</strong> decides how several pixels make one answer:</p>
+<table>
+  <thead><tr><th>Combine</th><th>True when…</th></tr></thead>
+  <tbody>
+    <tr><td>AND</td><td>all pixels match</td></tr>
+    <tr><td>OR</td><td>at least one matches</td></tr>
+    <tr><td>XOR</td><td>exactly one matches</td></tr>
+    <tr><td>XAND</td><td>all match or none match</td></tr>
+    <tr><td>NOT</td><td>none match</td></tr>
+  </tbody>
+</table>
+<p><strong>Color tolerance</strong> is how much each color channel (red, green, blue, 0–255) may differ. <code>0</code> = exact color; <code>8</code> accepts small lighting changes. With no pixels in the list, the condition is always false.</p>
+<div class="tip"><strong>Pro tip:</strong> the condition is checked once, at the moment the step runs. To <em>wait</em> until something appears, use a When, or a While with NOT and a <span class="ui">Just wait</span> step inside.</div>
+
+<h3 id="h-text">Check for text on screen (OCR)</h3>
+<p>A <strong>text condition</strong> reads a region of the screen and checks whether a word appears there, like "Wasted" or "Victory". It uses DDOCR, DDMRecorder's text recognition built on the open-source Tesseract engine. It reads the language the app is set to (English or Portuguese, accents included), using only that language's data.</p>
+<div class="note"><strong>Note:</strong> DDOCR is an optional extension. The first time you try to read the screen without it, DDMRecorder asks whether to download it and in which languages (English, Portuguese). You can also download it in <span class="ui">Options</span> &gt; <span class="ui">Recording</span> &gt; <span class="ui">Download DDOCR</span>. It goes into the <code>ddocr</code> folder next to DDMRecorder.</div>
+<ol class="steps">
+  <li>In <span class="ui">Insert</span>, pick If, While or When, set <span class="ui">Condition</span> to <span class="ui">Text on screen (OCR)</span>. The condition window opens.</li>
+  <li>Click <span class="ui">Screenshot in 3 s</span> and switch to the game. On the screenshot, drag a rectangle around where the text shows up, with some margin.</li>
+  <li>Type the <span class="ui">Text to look for</span>. Tick <span class="ui">True when the text is NOT in the region</span> to invert the test.</li>
+  <li>Optional: <span class="ui">DDOCR profile</span> picks what DDOCR learned about this game (see <a href="#h-teach">Teach DDOCR a game's text</a>). <span class="ui">Accept similar</span> also accepts readings that are almost the same, like <code>WA5TED</code> for <code>WASTED</code> (0/O, 1/I/l, 5/S and 8/B count as the same).</li>
+  <li>Click <span class="ui">Test now</span> and switch to the game. After 3 seconds the app hides all its windows, reads the region and comes back showing what the OCR read and whether the condition is true.</li>
+</ol>
+<figure>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="img/en-dark/text-condition.png"><img src="img/en-light/text-condition.png" alt="Text on screen window with the DDOCR profile, the text to look for and Accept similar" width="592" height="459"></picture>
+  <figcaption>The text condition. <span class="ui">Read it wrong? Teach</span> appears after <span class="ui">Test now</span>.</figcaption>
+</figure>
+<div class="tip"><strong>Pro tip:</strong> keep the region small. Reading is faster and more accurate, and other text on the screen can't get in the way. Upper/lowercase, accents and spaces don't matter.</div>
+
+<h3 id="h-teach">Teach DDOCR a game's text</h3>
+<p>Some games use fonts, colors and backgrounds that the OCR reads wrong. You can teach DDOCR with a screenshot and the correct text. What it learns goes into a <strong>profile</strong>, usually one per game, that any text condition or variable can use.</p>
+<ol class="steps">
+  <li>In the text condition (or <span class="ui">Variable: read from screen</span>), choose the region and click <span class="ui">Test now</span>.</li>
+  <li>If it read wrong, click <span class="ui">Read it wrong? Teach</span>.</li>
+  <li>Fix the <span class="ui">Correct text</span> (it starts with what DDOCR read). <code>;/;</code> starts a new line; Enter adds it too. <strong>Delete</strong> what is not text, like a game icon read as letters: DDOCR learns to ignore that drawing. <span class="ui">Actual text</span> shows your changes: struck out in red = deleted, green = corrected.</li>
+  <li>Type the <span class="ui">Game profile</span> name (a new name creates the profile).</li>
+  <li>Optional: if the text has its own color, click a letter in the image to set the <span class="ui">Text color</span>. DDOCR also looks for it by itself.</li>
+  <li>Click <span class="ui">Teach and train</span>. In a few seconds DDOCR tries dozens of ways to prepare the image (only the text color, black and white, zoom, line or block) and keeps the one that reads your samples right.</li>
+</ol>
+<figure>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="img/en-dark/teach-ddocr.png"><img src="img/en-light/teach-ddocr.png" alt="Teach DDOCR window with a game screenshot, the correct text and the training result" width="592" height="608"></picture>
+  <figcaption>After training, the window shows how many samples it reads right before and after, the reading method chosen and the letters of the game font it learned.</figcaption>
+</figure>
+<p><strong>Game font:</strong> when each letter is separate in the image (common in game HUDs), DDOCR also learns the drawing of each letter. Then it reads new words made of those letters by comparison, even words you never taught. The more different samples (3 to 5), the more letters it knows.</p>
+<p><strong>Game words:</strong> the words of your samples become the profile's word list. A reading that is close to one of them is corrected to it. You can add words yourself.</p>
+<p>To see or change profiles: <span class="ui">Profiles</span> next to the profile list, or <span class="ui">Options</span> &gt; <span class="ui">Recording</span> &gt; <span class="ui">DDOCR profiles</span>. There you can <span class="ui">Add sample (screenshot in 3 s)</span> (switch to the game, then drag around the text on the screenshot and teach it), remove samples, clear the text color, edit the game words, <span class="ui">Train again</span>, create and delete profiles.</p>
+<figure>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="img/en-dark/ddocr-profiles.png"><img src="img/en-light/ddocr-profiles.png" alt="DDOCR profiles window with the samples, the text color and the game words" width="714" height="595"></picture>
+  <figcaption>The DDOCR profiles window. Deleted profiles go to <code>ddocr\profiles\trash</code>.</figcaption>
+</figure>
+<div class="tip"><strong>Pro tip:</strong> teach the same region you check in the macro, with the text the way it really appears in the game. A sample with the wrong region teaches the wrong thing.</div>
+
+<h3 id="h-when">Wait for something with When</h3>
+<p>Example: <code>When | Text = Wasted | every 100 ms, up to 5000 ms</code>. The macro stops at the When row and checks the screen every 100 ms. As soon as "Wasted" appears, it enters the block. If 5 seconds pass without it, it skips the block, like an If that didn't match (or runs the Else, if there is one).</p>
+<ul>
+  <li><span class="ui">Check every</span>: 100 ms or more. Reading text takes about 10–30 ms, so every check finishes well before the next one.</li>
+  <li>Time limit <code>0</code> = check only once (the same as an If).</li>
+  <li>Any kind of condition works: image, text or variable.</li>
+</ul>
+
+<h3 id="h-vars">Use variables</h3>
+<p>A <strong>variable</strong> keeps a value while the macro plays: a counter, or text read from the screen. Create one with these steps (<span class="ui">Insert</span>):</p>
+<table>
+  <thead><tr><th>Step</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td>Variable: set value</td><td>Puts a number or text in the variable, e.g. <code>Deaths = 0</code>.</td></tr>
+    <tr><td>Variable: add</td><td>Adds a number (negative subtracts). A variable that has no value yet starts at 0.</td></tr>
+    <tr><td>Variable: read from screen</td><td>Reads a screen region into the variable. <span class="ui">Read</span>: <span class="ui">Text (OCR)</span>, <span class="ui">Numbers only (OCR)</span> (only digits and / . , : % -, so 0 is never read as O), <span class="ui">Icons</span> (e.g. hearts: <code>2.75/4</code>) or <span class="ui">Bar</span> (e.g. health: <code>70</code>). Text and numbers can use a DDOCR profile.</td></tr>
+  </tbody>
+</table>
+<p>In the <span class="ui">Variable: read from screen</span> step itself, <span class="ui">Test now</span> shows the value the variable would get (3 s to switch to the game), and <span class="ui">Read it wrong? Teach</span> opens Teach DDOCR.</p>
+<p><strong>Keep only part of the text:</strong> when the region has several lines and you want just one value, click <span class="ui">Test now</span> and then <span class="ui">Choose the part</span> (text and numbers).</p>
+<ol class="steps">
+  <li><span class="ui">Wanted variable</span> starts with all the text read between <code>;(;</code> and <code>;);</code>.</li>
+  <li>Move the marks around the part you want, or select it with the mouse and click <span class="ui">Mark selection</span>.</li>
+  <li><span class="ui">Variable value</span> shows what is left out (struck out in red) and what goes into the variable (green). Click <span class="ui">Use this part</span>.</li>
+</ol>
+<figure>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="img/en-dark/pick-part.png"><img src="img/en-light/pick-part.png" alt="Choose the part window: Reward ;(;350;); gold marked, the variable gets 350" width="612" height="495"></picture>
+  <figcaption>Marking <code>Reward ;(;350;); gold</code>: the variable gets <code>350</code>.</figcaption>
+</figure>
+<p>The words next to the marked part become the guide, so it keeps working when the value changes (<code>Reward 350</code>, later <code>Reward 1200</code>). With the text read <code>Act II ;/; Kills: 18 ;/; Reward 350 gold per run</code>:</p>
+<ul>
+  <li><code>Kills: ;(;18;);</code> keeps what comes after <code>Kills:</code>, to the end of the line: <code>18</code>.</li>
+  <li><code>;(;Act II;);</code> keeps the whole line.</li>
+  <li><code>Act ;(;II;);</code> with <span class="ui">Roman numerals become numbers (II = 2)</span> keeps <code>2</code>, so a condition can use <code>Act = 2</code>.</li>
+</ul>
+<p>Small reading mistakes still match (<code>Ki1ls</code> finds <code>Kills</code>). If the guide is not on the screen, the variable gets nothing (empty), and <span class="ui">Test now</span> says so and shows what was read.</p>
+<p><strong>See the values:</strong> click <span class="ui">Variables</span> (above the step list). A small window stays on top and shows each variable of the macro, updating live while it plays; after playback it keeps the last values.</p>
+<p>Then use <span class="ui">Condition</span> = <span class="ui">Variable</span> in an If, While or When, for example <code>HP &lt; 30</code>, <code>Deaths &gt;= 3</code> or <code>Status contains boss</code>. When the value is a number, the comparison is numeric and uses the first number in the variable ("HP 30/100" counts as 30). Variables start empty each time you play the macro and keep their values across the <span class="ui">Run</span> repetitions.</p>
+
+<h3 id="h-icons">Read hearts or a health bar</h3>
+<p>Many games show health as icons (hearts in Zelda or Minecraft) or as a bar (Pokémon, Diablo). <span class="ui">Variable: read from screen</span> turns them into a number.</p>
+<ol class="steps">
+  <li><span class="ui">Insert</span> &gt; <span class="ui">Variable: read from screen</span>, type the variable name (e.g. <code>Health</code>).</li>
+  <li>In <span class="ui">Read</span>, pick <span class="ui">Icons</span> or <span class="ui">Bar</span>. The setup window opens.</li>
+  <li>Click <span class="ui">Screenshot in 3 s</span>, switch to the game and drag a rectangle around the icons (or around just the bar, end to end).</li>
+  <li><strong>Icons:</strong> click a full icon in the image for the <span class="ui">Full color</span>, then an empty icon for the <span class="ui">Empty color</span>. Choose the <span class="ui">Fractions</span>: whole icons, half (Minecraft) or quarter (Zelda).<br><strong>Bar:</strong> click the full part of the bar.</li>
+  <li>Click <span class="ui">Calibrate with this image</span> with at least one full icon (or the bar full) on the screen. <span class="ui">Result on this image</span> shows what goes into the variable.</li>
+</ol>
+<figure>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="img/en-dark/read-icons.png"><img src="img/en-light/read-icons.png" alt="Read icons window with ten hearts, the full and empty colors and the result 7.5/10" width="592" height="488"></picture>
+  <figcaption>Icons: the variable gets full/total, here <code>7.5/10</code>. A bar gives the percentage, e.g. <code>70</code>.</figcaption>
+</figure>
+<p>In a condition, <code>Health &lt; 3</code> compares the full icons (the first number). <span class="ui">Color tolerance</span> is how much each color channel may differ; raise it if the icons have shading.</p>
+
+<h3 id="h-games">3D games and the camera</h3>
+<p>Each macro has a <span class="ui">Mouse</span> field:</p>
+<ul>
+  <li><strong>Automatic</strong> (default): in menus the mouse goes to the recorded position; when the cursor was hidden (camera control), the app repeats the movement instead (shown as <span class="ui">Move camera</span>).</li>
+  <li><strong>Screen position</strong>: always goes to the recorded X, Y.</li>
+  <li><strong>Relative (3D camera)</strong>: always repeats the movement. Use it if the camera doesn't move in Automatic.</li>
+</ul>
+<p>Record and play with the same in-game mouse sensitivity, and start from the same camera view. <a href="#e-camera">Why?</a></p>
+
+<h3 id="h-options">Change hotkeys, sounds, language or colors</h3>
+<p>Click <span class="ui">Options</span> in the toolbar. The list on the left has four sections: <span class="ui">General</span>, <span class="ui">Recording</span>, <span class="ui">Appearance</span> and <span class="ui">Hotkeys</span>. <kbd>Ctrl</kbd>+<kbd>Tab</kbd> goes to the next one.</p>
+<ul>
+  <li><strong>Hotkeys section:</strong> click <span class="ui">Change</span> next to an action and press the new key (you can add <kbd>Ctrl</kbd>, <kbd>Shift</kbd> or <kbd>Alt</kbd>). <span class="ui">Restore defaults</span> goes back to Ctrl+R / Ctrl+E / Ctrl+J / Ctrl+K.</li>
+  <li><strong>Turn the hotkeys off for other programs:</strong> untick <span class="ui">Global hotkeys on</span> in the toolbar (for example, so <kbd>Ctrl</kbd>+<kbd>R</kbd> reloads pages in your browser again).</li>
+  <li><strong>Sounds:</strong> General section, <span class="ui">Sound when starting, saving and discarding a recording and when stopping playback</span>.</li>
+  <li><strong>Language:</strong> General section, <span class="ui">Idioma / Language</span>: English or Português. The app offers to restart to apply it. The Tutorial window then shows this guide in that language.</li>
+  <li><strong>Light or dark:</strong> Appearance section, <span class="ui">Theme</span>: <span class="ui">Same as Windows</span> (default), <span class="ui">Light</span> or <span class="ui">Dark</span>.</li>
+  <li><strong>Colorblind mode:</strong> Appearance section. It swaps the colors that carry meaning (recording, blocks, true/false) for the Color Universal Design set, which people with every type of color blindness can tell apart. The main blue stays the same.</li>
+</ul>
+<p>Theme and colorblind mode apply when the app restarts; when you click <span class="ui">Save</span>, it asks whether to restart now.</p>
+<figure>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="img/en-dark/options-general.png"><img src="img/en-light/options-general.png" alt="Options window, General section, with the language menu" width="711" height="462"></picture>
+  <figcaption>Options, General section.</figcaption>
+</figure>
+<figure>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="img/en-dark/options-look.png"><img src="img/en-light/options-look.png" alt="Options window, Appearance section, with the theme choices and colorblind mode" width="711" height="462"></picture>
+  <figcaption>Options, Appearance section.</figcaption>
+</figure>
+<figure>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="img/en-dark/options-hotkeys.png"><img src="img/en-light/options-hotkeys.png" alt="Options window, Hotkeys section, with the four configurable actions" width="711" height="462"></picture>
+  <figcaption>Options, Hotkeys section.</figcaption>
+</figure>
+
+<h3 id="h-files">Import, export and recover macros</h3>
+<ul>
+  <li><strong>Export:</strong> select one or more macros and click <span class="ui">Export</span>. Each macro becomes a <code>.json</code> file you can copy to another computer.</li>
+  <li><strong>Import:</strong> click <span class="ui">Import</span> and choose the <code>.json</code> files. They are added at the end of the library. Folders are not exported or imported.</li>
+  <li><strong>Recover a deleted macro:</strong> deleted macros go to <code>macros\trash</code> (the trash folder). Use <span class="ui">Import</span> on the file there.</li>
+  <li><strong>Empty the trash folder:</strong> when it has 20 macros or the oldest one is 30 days old, the app offers to empty it when it opens (<span class="ui">Empty</span>, <span class="ui">Open the folder</span> or <span class="ui">Not now</span>, which asks again after 14 days). Emptying sends the files to the Windows Recycle Bin, so you can still restore them there. <span class="ui">Options</span> &gt; <span class="ui">General</span> turns the reminder off and has <span class="ui">Empty now</span>.</li>
+</ul>
+
+<!-- ===================================================================== PART 3 -->
+<h2 class="part" id="part3" data-tab="3 · Reference">Part 3 — Reference</h2>
+<p class="part-sub">Look things up here. The keys shown are the defaults; you can change the first four in Options.</p>
+
+<h3 id="r-shortcuts">Keyboard shortcuts</h3>
+<h4>Global (work while the app is open, even in another window)</h4>
+<table>
+  <thead><tr><th>Key</th><th>Action</th><th>When</th></tr></thead>
+  <tbody>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>R</kbd></td><td>Start recording</td><td>App idle, global hotkeys on</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>Stop and save the recording</td><td>While recording</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>J</kbd></td><td>Stop and discard the recording</td><td>While recording</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>K</kbd></td><td>Stop playback (also stops endless loops)</td><td>While playing</td></tr>
+    <tr><td><kbd>F1</kbd>–<kbd>F12</kbd></td><td>Play the macro assigned to that key</td><td>App idle, global hotkeys on</td></tr>
+  </tbody>
+</table>
+<h4>Compare image window</h4>
+<table>
+  <thead><tr><th>Key</th><th>Action</th></tr></thead>
+  <tbody>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>R</kbd></td><td>Add the pixel under the mouse</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>Save and close</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>J</kbd></td><td>Cancel and close</td></tr>
+    <tr><td>Mouse wheel</td><td>Zoom the screenshot (in the screenshot window)</td></tr>
+    <tr><td>Drag with the wheel pressed</td><td>Move the screenshot</td></tr>
+    <tr><td>Right-click a marker</td><td>Remove that pixel</td></tr>
+  </tbody>
+</table>
+<h4>Step list (click the list first)</h4>
+<table>
+  <thead><tr><th>Key</th><th>Action</th></tr></thead>
+  <tbody>
+    <tr><td><kbd>↑</kbd> / <kbd>↓</kbd></td><td>Previous / next step</td></tr>
+    <tr><td><kbd>Home</kbd> / <kbd>End</kbd></td><td>First / last step</td></tr>
+    <tr><td><kbd>PgUp</kbd> / <kbd>PgDn</kbd></td><td>One page up / down</td></tr>
+    <tr><td><kbd>Shift</kbd> + any of the above</td><td>Extend the selection</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>A</kbd></td><td>Select all steps</td></tr>
+    <tr><td><kbd>Enter</kbd></td><td>Edit the selected step</td></tr>
+    <tr><td><kbd>Delete</kbd></td><td>Delete the selected steps (on an <em>end</em> row: remove the block, keep the steps)</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>X</kbd> / <kbd>V</kbd></td><td>Copy / cut / paste steps</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>Undo / redo (up to 50 per macro)</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>M</kbd></td><td>Merge consecutive mouse moves</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>G</kbd></td><td>Group the selected steps</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd>, <kbd>F3</kbd> / <kbd>Shift</kbd>+<kbd>F3</kbd></td><td>Find a step in the macro; next / previous match</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></td><td>Ungroup</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>Cancel an edit or a group marking</td></tr>
+  </tbody>
+</table>
+<h4>Macro library</h4>
+<table>
+  <thead><tr><th>Key / mouse</th><th>Action</th></tr></thead>
+  <tbody>
+    <tr><td>Drag</td><td>Reorder; drop on the middle of a folder to put it inside</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+click, <kbd>Shift</kbd>+click, <kbd>Ctrl</kbd>+<kbd>A</kbd></td><td>Select several macros</td></tr>
+    <tr><td><kbd>Delete</kbd></td><td>Delete the selected macros or folder</td></tr>
+    <tr><td><kbd>F2</kbd></td><td>Rename the selected folder</td></tr>
+    <tr><td>Right-click</td><td>New folder, Rename, Delete folder, Move to folder, Remove from folder</td></tr>
+  </tbody>
+</table>
+
+<h3 id="r-steps">Step types</h3>
+<table>
+  <thead><tr><th>Action shown</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td>Move mouse</td><td>Moves the cursor to X, Y</td></tr>
+    <tr><td>Move camera</td><td>Moves the mouse by Δx, Δy (3D games, cursor hidden)</td></tr>
+    <tr><td>Left/Right/Middle/Side<br>button ↓ press, ↑ release</td><td>A mouse button goes down or up. A click is one of each.</td></tr>
+    <tr><td>Scroll ↑ ↓ ← →</td><td>Mouse wheel. 120 = one notch.</td></tr>
+    <tr><td>Key ↓ press, Key ↑ release</td><td>A keyboard key goes down or up</td></tr>
+    <tr><td>Just wait</td><td>Only waits its delay</td></tr>
+    <tr><td>Group, If, Else, While, When, Repeat, end</td><td>Blocks (see <a href="#h-blocks">Part 2</a>)</td></tr>
+    <tr><td>Variable: set, add, read from screen</td><td>Change a variable (see <a href="#h-vars">Part 2</a>)</td></tr>
+    <tr><td>Go to step #</td><td>Continues from another step</td></tr>
+  </tbody>
+</table>
+
+<h3 id="r-columns">Step list columns</h3>
+<table>
+  <thead><tr><th>Column</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td>Group(s)</td><td>Block name, with the arrow to open or close it</td></tr>
+    <tr><td>#</td><td>Step number (used by Go to)</td></tr>
+    <tr><td>Time (s)</td><td>When the step happens, counted from the start (loops not counted)</td></tr>
+    <tr><td>Delay (ms)</td><td>How long to wait before this step</td></tr>
+    <tr><td>Action</td><td>What the step does</td></tr>
+    <tr><td>X, Y</td><td>Screen position (mouse steps)</td></tr>
+    <tr><td>Detail</td><td>Key name, Δx Δy, scroll value, condition, repeat count, jump target</td></tr>
+  </tbody>
+</table>
+
+<h3 id="r-options">Options window</h3>
+<table>
+  <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td>General: Idioma / Language</td><td>English</td><td>English or Português; restart to apply</td></tr>
+    <tr><td>General: Minimize the app when recording/playing with the buttons</td><td>On</td><td>Gets the window out of the way</td></tr>
+    <tr><td>General: Sound when starting, saving, discarding, stopping</td><td>On</td><td>Short sounds as feedback</td></tr>
+    <tr><td>Recording: Mouse recording</td><td>Full mouse path</td><td>Or only the click and scroll positions (much smaller macros)</td></tr>
+    <tr><td>Recording: Minimum interval between recorded moves</td><td>10 ms</td><td>Higher = smaller file, less accurate path</td></tr>
+    <tr><td>Recording: Reading text on screen (OCR)</td><td>DDOCR</td><td>Shows the OCR language (it follows the app language) or warns that DDOCR is missing. <span class="ui">Download DDOCR</span> installs it (or another language).</td></tr>
+    <tr><td>Recording: DDOCR profiles</td><td>none</td><td>What you taught DDOCR about each game (see <a href="#h-teach">Part 2</a>)</td></tr>
+    <tr><td>Appearance: Theme</td><td>Same as Windows</td><td>Light or Dark; restart to apply</td></tr>
+    <tr><td>Appearance: Colorblind mode</td><td>Off</td><td>Color Universal Design colors for recording, blocks and true/false; restart to apply</td></tr>
+    <tr><td>Hotkeys</td><td>Ctrl+R, Ctrl+E, Ctrl+J, Ctrl+K</td><td>Record, Save recording, Discard recording, Stop playback. F1–F12 alone are not allowed (they belong to macros); Esc alone only for Stop.</td></tr>
+  </tbody>
+</table>
+
+<h3 id="r-files">Files and folders</h3>
+<table>
+  <thead><tr><th>Path</th><th>Contents</th></tr></thead>
+  <tbody>
+    <tr><td><code>DDMRecorder.exe</code></td><td>Opens the app</td></tr>
+    <tr><td><code>_internal\</code></td><td>Parts of the program (Python). Don't change them.</td></tr>
+    <tr><td><code>macros\&lt;name&gt;.json</code></td><td>Your macros, one file each (plain text), named after the macro. A macro in a library folder is in <code>macros\&lt;folder&gt;\</code>. Renaming a macro or a folder in the app renames the file or the folder.</td></tr>
+    <tr><td><code>macros\trash\</code></td><td>Deleted macros (can be recovered)</td></tr>
+    <tr><td><code>config.json</code></td><td>F-key assignments, folders, order, language and options</td></tr>
+    <tr><td><code>lang\en.json</code></td><td>English texts</td></tr>
+    <tr><td><code>ddocr\</code></td><td>The DDOCR extension (screen reading), only if you downloaded it: <code>tesseract\</code> (engine), <code>tessdata\</code> (languages), <code>python\</code> (numpy) and <code>licenses\</code></td></tr>
+    <tr><td><code>ddocr\profiles\</code></td><td>DDOCR profiles: one <code>.json</code> per game, with its samples (<code>.png</code>) in a folder of the same name. Deleted profiles go to <code>ddocr\profiles\trash</code>.</td></tr>
+    <tr><td><code>ddocr_packages.json</code></td><td>Sizes shown by the DDOCR download notice</td></tr>
+    <tr><td><code>sounds\*.wav</code></td><td>Sounds. Replace a file with another .wav of the same name to change it.</td></tr>
+    <tr><td><code>icon\ddmr.ico</code></td><td>The app icon</td></tr>
+    <tr><td><code>errors.log</code></td><td>Only appears if an error happens</td></tr>
+    <tr><td><code>LICENSE.txt</code></td><td>The license of DDMRecorder (GNU GPL v3.0)</td></tr>
+    <tr><td><code>licenses\</code></td><td>Licenses of the open-source parts inside the app (Python, Tcl/Tk and others)</td></tr>
+    <tr><td><code>docs\tutorial.html</code>, <code>docs\tutorial.pt.html</code></td><td>This guide in English and Portuguese (the Tutorial window reads the one for the app language; they also open in a browser)</td></tr>
+  </tbody>
+</table>
+
+<!-- ===================================================================== PART 4 -->
+<h2 class="part" id="part4" data-tab="4 · How it works">Part 4 — Explanation</h2>
+<p class="part-sub">Background that helps you understand why the app behaves the way it does.</p>
+
+<h3 id="e-timing">How timing works</h3>
+<p>Every step stores a <strong>delay</strong>: the time between the previous step and this one. If you paused 10 seconds before a click while recording, that click has a delay of 10000 ms. Change it to 5000 and the macro waits 5 seconds instead. The <span class="ui">Time (s)</span> column adds up the delays so you can see when each step happens.</p>
+<p>When <span class="ui">Show mouse moves</span> is off, the hidden moves still count. A click's delay is measured from the step right before it, which may be a hidden move; that's why <span class="ui">Time (s)</span> is the better guide when moves are hidden.</p>
+<p>The timing is fixed: a macro doesn't "know" that a program is still loading. If the computer is slower than when you recorded, increase the delays at the loading points (or add a <span class="ui">Just wait</span> step, or use a While with an image condition).</p>
+
+<h3 id="e-camera">Why games need relative mouse</h3>
+<p>On the desktop, a click happens at a <em>position</em> (X, Y). In a 3D game, the camera ignores the position and reads how far the mouse <em>moved</em>. When the game hides the cursor, the app records that movement (Δx, Δy) and, in <span class="ui">Automatic</span> mode, plays it back as movement. Because it is movement, the result depends on where the camera was when the macro started and on the mouse sensitivity, so keep both the same as when you recorded.</p>
+
+<h3 id="e-limits">Limitations</h3>
+<ul>
+  <li><strong>Anti-cheat games:</strong> many online games ignore or detect simulated input, and using macros may break their rules and get you banned. Don't use it there.</li>
+  <li><strong>Programs running as administrator</strong> (Task Manager, installers): Windows blocks a normal program from controlling them. Run the app as administrator too (right-click <code>DDMRecorder.exe</code> &gt; Run as administrator). The UAC prompt and Ctrl+Alt+Del can never be controlled.</li>
+  <li><strong>Screen changes:</strong> macros repeat the same pixel positions. A different resolution, scaling (100%, 125%…), monitor or window position makes clicks land in the wrong place. The app warns you in the status bar but doesn't fix it. Maximize the target window when recording.</li>
+  <li><strong>Exclusive fullscreen games</strong> may hide the screen from other programs: colors read wrong or the screenshot is black. Use borderless window mode.</li>
+  <li>Playback doesn't work with the screen locked or the computer asleep.</li>
+</ul>
+
+<h3 id="e-antivirus">If Windows or the antivirus warns</h3>
+<p>To record macros and catch its hotkeys, DDMRecorder watches the keyboard and the mouse. Programs that steal passwords do the same, so some antivirus programs flag new apps that do it even when they are safe (a "false positive"). DDMRecorder is a normal folder (not a single file that unpacks itself), doesn't change Windows settings and doesn't run as administrator, which makes these warnings rarer, but it can't remove them completely. Only allow a copy you downloaded from the official page.</p>
+<ul>
+  <li><strong>"Windows protected your PC" (SmartScreen):</strong> click <span class="ui">More info</span> &gt; <span class="ui">Run anyway</span>. Windows asks only once for that file. To avoid the question for the whole folder, do this before unzipping: right-click the downloaded <code>.zip</code> &gt; <span class="ui">Properties</span> &gt; check <span class="ui">Unblock</span> &gt; <span class="ui">OK</span>.</li>
+  <li><strong>Windows Security moved a file to quarantine:</strong> open <span class="ui">Windows Security</span> &gt; <span class="ui">Virus &amp; threat protection</span> &gt; <span class="ui">Protection history</span>, open the item &gt; <span class="ui">Actions</span> &gt; <span class="ui">Allow on device</span>. After that it doesn't ask again for that file.</li>
+  <li><strong>Other antivirus programs:</strong> add the DDMRecorder folder to the exceptions (exclusions) once. The name of the option changes from one antivirus to another.</li>
+</ul>
+
+<h3 id="e-thanks">Acknowledgments</h3>
+<p>DDOCR reads the screen with <strong>Tesseract OCR</strong>, an open-source text recognition engine (Apache-2.0 license) started at HP and developed for many years by Google and volunteers. Thank you to the Tesseract project and its contributors (<code>github.com/tesseract-ocr/tesseract</code>), to Leptonica, the image library Tesseract uses, to the Mannheim University Library (UB Mannheim), which builds Tesseract for Windows, and to NumPy. The licenses of Tesseract and NumPy are in <code>ddocr\licenses</code>.</p>
+
+<!-- ===================================================================== PART 5 -->
+<h2 class="part" id="part5" data-tab="TL;DR" data-heading="Beat it in 30 seconds">Part 5 — TL;DR</h2>
+<div class="tldr">
+  <ul>
+    <li>Open: double-click <code>DDMRecorder.exe</code>.</li>
+    <li>Record: <kbd>Ctrl</kbd>+<kbd>R</kbd> → do your thing → <kbd>Ctrl</kbd>+<kbd>E</kbd> to save (<kbd>Ctrl</kbd>+<kbd>J</kbd> to throw it away).</li>
+    <li>Play: press the macro's F key (<kbd>F1</kbd>–<kbd>F12</kbd>), or select it and click <span class="ui">Play selected</span>.</li>
+    <li>Stop: <kbd>Ctrl</kbd>+<kbd>K</kbd>. Don't touch the mouse while a macro plays.</li>
+    <li>Repeat: set <span class="ui">Run</span> (0 = nonstop).</li>
+    <li>Edit: double-click a cell in the step list; <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes. Everything saves automatically.</li>
+    <li>React to the screen: <span class="ui">Insert</span> &gt; If / While / When + a condition: image (<kbd>Ctrl</kbd>+<kbd>R</kbd> adds the pixel under the mouse), text on screen (OCR) or variable.</li>
+    <li>Wait for something: <span class="ui">When</span> checks every N ms, up to a time limit, and enters as soon as the condition is true.</li>
+    <li>Game text read wrong? <span class="ui">Test now</span> &gt; <span class="ui">Read it wrong? Teach</span>: DDOCR learns that game's text in a profile.</li>
+    <li>Hearts or a health bar: <span class="ui">Variable: read from screen</span> &gt; <span class="ui">Read</span>: Icons or Bar.</li>
+    <li>Games: keep <span class="ui">Mouse</span> on Automatic; switch to Relative if the camera doesn't move.</li>
+    <li>Change keys, sounds, language, light/dark, colorblind mode: <span class="ui">Options</span>.</li>
+    <li>Deleted macros go to <code>macros\trash</code> and can be imported back.</li>
+  </ul>
+</div>
+<p class="back"><a href="#part1">↑ Back to the start</a></p>
+<footer class="rights">© 2026 David — Free software under the GNU General Public License v3.0 (GPL-3.0), with no warranty. You can use, share and change it under the terms of the license (the <code>LICENSE.txt</code> file).</footer>
+
+</main>
+</div>
+</body>
+</html>

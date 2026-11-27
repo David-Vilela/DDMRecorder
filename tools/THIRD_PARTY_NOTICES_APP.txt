@@ -1,0 +1,22 @@
+DDMRecorder - third-party software
+==================================
+
+DDMRecorder.exe contains the following open-source software. Thank you to these projects.
+
+Component               Where                            License
+---------------------   ------------------------------   ----------------------------------------------
+Python 3.14             _internal\python314.dll and the  Python Software Foundation License Version 2
+                        standard library                 (see licenses\Python-LICENSE.txt)
+Tcl/Tk 8.6              _internal\tcl86t.dll, tk86t.dll  Tcl/Tk license, BSD-style
+                                                         (see licenses\TclTk-license.terms)
+PyInstaller bootloader  DDMRecorder.exe                  GPL-2.0-or-later with the Bootloader Exception,
+                                                         which allows distributing programs built with it
+                                                         under any license. https://pyinstaller.org
+OpenSSL 3               _internal\libcrypto-3.dll,       Apache-2.0
+                        libssl-3.dll
+libffi                  _internal\libffi-8.dll           MIT
+zlib                    _internal\zlib1.dll              zlib license
+Microsoft Visual C++    _internal\VCRUNTIME140*.dll      Microsoft Visual C++ Redistributable license
+runtime                                                  (redistributable with applications)
+
+The screen-reading extension (DDOCR) is a separate download; its notices are in ddocr\licenses.

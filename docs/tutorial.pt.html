@@ -1,0 +1,680 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DDMRecorder — Guia do usuário</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --fg: #1c1c1a; --muted: #5f5f59; --card: #ffffff; --line: #deded8;
+    --accent: #1a5fb4; --accent-soft: #e6effa; --warn: #8a5a00; --warn-soft: #fff4dc;
+    --tip: #1b5e20; --tip-soft: #e8f5e9; --kbd: #f0f0ec; --code: #f0f0ec;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161615; --fg: #ececea; --muted: #a4a49d; --card: #1f1f1e; --line: #353533;
+      --accent: #78aef0; --accent-soft: #1c2a3b; --warn: #f0c060; --warn-soft: #33290f;
+      --tip: #8fd694; --tip-soft: #182a19; --kbd: #2a2a28; --code: #2a2a28;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 "Segoe UI", system-ui, sans-serif; }
+  a { color: var(--accent); }
+  .layout { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 40px; padding: 32px 24px 80px; }
+  nav.toc { position: sticky; top: 16px; align-self: start; max-height: calc(100vh - 32px); overflow: auto;
+            font-size: 14px; border-right: 1px solid var(--line); padding-right: 16px; }
+  nav.toc h2 { font-size: 13px; text-transform: none; color: var(--muted); margin: 0 0 8px; }
+  nav.toc ol { list-style: none; margin: 0; padding: 0; }
+  nav.toc li { margin: 2px 0; }
+  nav.toc ol ol { padding-left: 14px; margin-bottom: 6px; }
+  nav.toc a { color: var(--fg); text-decoration: none; display: block; padding: 2px 6px; border-radius: 6px; }
+  nav.toc a:hover { background: var(--accent-soft); }
+  nav.toc > ol > li > a { font-weight: 600; margin-top: 8px; }
+  main { min-width: 0; }
+  header.hero h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 8px; }
+  header.hero p { margin: 4px 0; color: var(--muted); max-width: 70ch; }
+  .hurry { display: inline-block; margin-top: 12px; padding: 8px 14px; border-radius: 8px; background: var(--accent-soft);
+           text-decoration: none; font-weight: 600; }
+  h2.part { font-size: 1.55rem; margin: 64px 0 4px; padding-top: 16px; border-top: 2px solid var(--line); }
+  .part-sub { color: var(--muted); margin: 0 0 20px; }
+  h3 { font-size: 1.2rem; margin: 36px 0 8px; }
+  h4 { font-size: 1rem; margin: 22px 0 6px; }
+  p, li { max-width: 75ch; }
+  ol.steps > li { margin: 8px 0; }
+  kbd { font: 600 0.85em/1 "Segoe UI", system-ui, sans-serif; background: var(--kbd); border: 1px solid var(--line);
+        border-bottom-width: 2px; border-radius: 5px; padding: 3px 6px; white-space: nowrap; }
+  code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 0.9em; background: var(--code); padding: 1px 5px; border-radius: 4px; }
+  .ui { font-weight: 600; }
+  .note, .tip, .warn { border-radius: 8px; padding: 10px 14px; margin: 14px 0; max-width: 75ch; }
+  .note { background: var(--accent-soft); }
+  .tip { background: var(--tip-soft); }
+  .warn { background: var(--warn-soft); }
+  .note strong:first-child, .tip strong:first-child, .warn strong:first-child { display: inline-block; margin-right: 4px; }
+  figure { margin: 18px 0 24px; max-width: 100%; }
+  figure .shot { position: relative; display: inline-block; max-width: 100%; }
+  figure img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px;
+               box-shadow: 0 2px 10px rgba(0, 0, 0, .08); background: var(--card); }
+  figcaption { font-size: 14px; color: var(--muted); margin-top: 8px; max-width: 75ch; }
+  .badge { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%);
+           width: 28px; height: 28px; border-radius: 50%; background: #d32f2f; color: #fff; font-weight: 700;
+           font-size: 15px; display: grid; place-items: center; box-shadow: 0 0 0 3px #fff; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0 20px; font-size: 15px; background: var(--card);
+          border: 1px solid var(--line); border-radius: 8px; overflow: hidden; display: block; overflow-x: auto; }
+  thead th { background: var(--accent-soft); text-align: left; }
+  th, td { padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tbody tr:last-child td { border-bottom: none; }
+  td:first-child { white-space: nowrap; }
+  .tldr { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 20px 16px; }
+  .tldr li { margin: 6px 0; }
+  .back { font-size: 14px; }
+  .rights { margin-top: 48px; font-size: 13px; color: var(--muted); }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; gap: 16px; padding: 20px 16px 60px; }
+    nav.toc { position: static; max-height: none; border-right: none; border-bottom: 1px solid var(--line); padding: 0 0 16px; }
+    header.hero h1 { font-size: 1.6rem; }
+    .badge { width: 22px; height: 22px; font-size: 12px; box-shadow: 0 0 0 2px #fff; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<nav class="toc" aria-label="Sumário">
+  <h2>Sumário</h2>
+  <ol>
+    <li><a href="#part1">Parte 1 — Tutorial: sua primeira macro</a>
+      <ol>
+        <li><a href="#what">O que o app faz</a></li>
+        <li><a href="#open">Abrir o app</a></li>
+        <li><a href="#record">Gravar</a></li>
+        <li><a href="#library">Achar na biblioteca</a></li>
+        <li><a href="#play">Reproduzir</a></li>
+        <li><a href="#steps">Ver os passos</a></li>
+        <li><a href="#change">Fazer uma pequena mudança</a></li>
+        <li><a href="#learned">O que você aprendeu</a></li>
+      </ol>
+    </li>
+    <li><a href="#part2">Parte 2 — Guias rápidos</a>
+      <ol>
+        <li><a href="#h-repeat">Repetir uma macro</a></li>
+        <li><a href="#h-keys">Pôr ou tirar uma tecla F</a></li>
+        <li><a href="#h-edit">Editar passos</a></li>
+        <li><a href="#h-folders">Organizar a biblioteca</a></li>
+        <li><a href="#h-blocks">Blocos: Se/Senão, Enquanto, Quando, Repetir, Ir para</a></li>
+        <li><a href="#h-image">Checar uma cor na tela</a></li>
+        <li><a href="#h-text">Checar um texto na tela</a></li>
+        <li><a href="#h-teach">Ensinar o DDOCR a ler um jogo</a></li>
+        <li><a href="#h-when">Esperar algo com o Quando</a></li>
+        <li><a href="#h-vars">Usar variáveis</a></li>
+        <li><a href="#h-icons">Ler corações ou uma barra de vida</a></li>
+        <li><a href="#h-games">Jogos 3D e a câmera</a></li>
+        <li><a href="#h-options">Atalhos, sons, idioma, cores</a></li>
+        <li><a href="#h-files">Importar, exportar, recuperar</a></li>
+      </ol>
+    </li>
+    <li><a href="#part3">Parte 3 — Referência</a>
+      <ol>
+        <li><a href="#r-shortcuts">Atalhos de teclado</a></li>
+        <li><a href="#r-steps">Tipos de passo</a></li>
+        <li><a href="#r-columns">Colunas da lista de passos</a></li>
+        <li><a href="#r-options">Janela Opções</a></li>
+        <li><a href="#r-files">Arquivos e pastas</a></li>
+      </ol>
+    </li>
+    <li><a href="#part4">Parte 4 — Como funciona</a>
+      <ol>
+        <li><a href="#e-timing">Como o tempo funciona</a></li>
+        <li><a href="#e-camera">Por que jogos precisam do mouse relativo</a></li>
+        <li><a href="#e-limits">Limitações</a></li>
+        <li><a href="#e-antivirus">Se o Windows ou o antivírus reclamar</a></li>
+        <li><a href="#e-thanks">Agradecimentos</a></li>
+      </ol>
+    </li>
+    <li><a href="#part5">Parte 5 — TL;DR</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="hero">
+  <h1>DDMRecorder — Guia do usuário</h1>
+  <p><strong>DDMRecorder</strong> (David's Macro Recorder) grava uma vez o que você faz com o mouse e o teclado e depois repete tudo com uma tecla só, no mesmo tempo.</p>
+  <p>Só para Windows. Não precisa instalar nada: descompacte a pasta e abra o <code>DDMRecorder.exe</code>.</p>
+  <a class="hurry" href="#part5">Com pressa? Vá direto ao TL;DR →</a>
+</header>
+
+<!-- ===================================================================== PARTE 1 -->
+<h2 class="part" id="part1" data-tab="1 · Sua primeira macro">Parte 1 — Tutorial: sua primeira macro</h2>
+<p class="part-sub">Uma lição de 10 minutos. Siga os passos na ordem; no fim você terá gravado, reproduzido e editado uma macro que digita um texto no Bloco de Notas.</p>
+
+<h3 id="what">1. O que o app faz</h3>
+<p>Uma <strong>macro</strong> é uma gravação das suas ações: movimentos do mouse, cliques, rolagem e teclas. Cada ação vira um <strong>passo</strong>, e cada passo guarda quanto tempo esperar antes de acontecer. Quando você reproduz a macro, o app repete todos os passos no mesmo tempo.</p>
+<figure>
+  <div class="shot">
+    <picture><source media="(prefers-color-scheme: dark)" srcset="img/pt-dark/main-window.png"><img src="img/pt-light/main-window.png" alt="A janela principal do DDMRecorder com cinco áreas numeradas" width="1256" height="759"></picture>
+    <span class="badge" style="--x:33.8%;--y:7.0%">1</span>
+    <span class="badge" style="--x:1.6%;--y:12.4%">2</span>
+    <span class="badge" style="--x:17.0%;--y:40.3%">3</span>
+    <span class="badge" style="--x:17.0%;--y:83.9%">4</span>
+    <span class="badge" style="--x:66.1%;--y:56.7%">5</span>
+  </div>
+  <figcaption>A janela principal.
+    <strong>1</strong> Barra de botões: Gravar, Salvar gravação, Descartar, Reproduzir selecionada, Parar, Opções, Tutorial (abre este guia).
+    <strong>2</strong> Barra de status: <span class="ui">PRONTO</span>, <span class="ui">● GRAVANDO</span> ou <span class="ui">▶ REPRODUZINDO</span>, e quais teclas apertar.
+    <strong>3</strong> Biblioteca de macros: todas as suas macros, se quiser em pastas.
+    <strong>4</strong> Atalhos F1–F12: qual macro cada tecla F reproduz. Os mesmos blocos de tecla aparecem ao lado dos nomes na biblioteca.
+    <strong>5</strong> Editor: as configurações e a lista de passos da macro selecionada.</figcaption>
+</figure>
+
+<h3 id="open">2. Abrir o app</h3>
+<ol class="steps">
+  <li>Abra a pasta <code>DDMRecorder</code>.</li>
+  <li>Dê dois cliques em <code>DDMRecorder.exe</code>.</li>
+</ol>
+<div class="note"><strong>Observação:</strong> só uma cópia do app roda por vez. Se ele já estiver aberto, o app traz a janela dele para a frente. Se o Windows ou o antivírus reclamar na primeira vez, veja <a href="#e-antivirus">Se o Windows ou o antivírus reclamar</a>.</div>
+
+<h3 id="record">3. Gravar</h3>
+<p>O app escuta algumas teclas mesmo enquanto você usa outro programa. As três que você precisa agora são atalhos com <strong>Ctrl</strong>: segure <kbd>Ctrl</kbd> e aperte a letra.</p>
+<table>
+  <thead><tr><th>Tecla</th><th>O que faz</th></tr></thead>
+  <tbody>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>R</kbd></td><td>Começa a gravar</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>Para e <strong>salva</strong> a gravação</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>J</kbd></td><td>Para e <strong>descarta</strong> a gravação</td></tr>
+  </tbody>
+</table>
+<ol class="steps">
+  <li>Abra o <strong>Bloco de Notas</strong> e clique dentro dele, para ele ser a janela ativa.</li>
+  <li>Aperte <kbd>Ctrl</kbd>+<kbd>R</kbd>. Você ouve um som curto e a barra de status fica vermelha, escrito <span class="ui">● GRAVANDO</span>.</li>
+  <li>Digite <code>hello 123</code>.</li>
+  <li>Aperte <kbd>Ctrl</kbd>+<kbd>E</kbd>. Você ouve outro som: a macro foi salva.</li>
+</ol>
+<figure>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="img/pt-dark/recording.png"><img src="img/pt-light/recording.png" alt="Barra de status vermelha durante a gravação, com o número de eventos e as teclas de salvar e descartar" width="1256" height="120"></picture>
+  <figcaption>Durante a gravação, a barra de status fica vermelha e mostra quantos eventos foram gravados e quais teclas salvam ou descartam.</figcaption>
+</figure>
+<div class="tip"><strong>Dica de mestre:</strong> com o app aberto, ele guarda o <kbd>Ctrl</kbd>+<kbd>R</kbd> para si (por exemplo, ele deixa de recarregar a página no navegador). Se isso atrapalhar, escolha outras teclas em <span class="ui">Opções &gt; Atalhos</span> (veja a <a href="#h-options">Parte 2</a>).</div>
+
+<h3 id="library">4. Achar na biblioteca</h3>
+<p>Volte para a janela do DDMRecorder. Sua gravação está na <span class="ui">Biblioteca de macros</span>, com o nome <code>Macro 1</code>. Ela também ganhou a primeira tecla F livre, então aparece uma pequena tecla <kbd>F1</kbd> ao lado do nome (se a F1 já estava ocupada, ela ganha a próxima livre).</p>
+
+<h3 id="play">5. Reproduzir</h3>
+<ol class="steps">
+  <li>Abra um Bloco de Notas novo, vazio, e clique dentro dele.</li>
+  <li>Aperte <kbd>F1</kbd>. O Bloco de Notas digita <code>hello 123</code> na mesma velocidade que você digitou.</li>
+  <li>Quer parar uma macro no meio? Aperte <kbd>Ctrl</kbd>+<kbd>K</kbd>. A reprodução para na hora, e qualquer tecla ou botão do mouse que a macro estava segurando é solto.</li>
+</ol>
+<div class="warn"><strong>Importante:</strong> enquanto uma macro está tocando, não use o mouse nem o teclado. Você e a macro iam disputar o cursor. Se algo der errado, aperte <kbd>Ctrl</kbd>+<kbd>K</kbd>.</div>
+<p>Você também pode selecionar a macro na biblioteca e clicar em <span class="ui">Reproduzir selecionada</span>.</p>
+
+<h3 id="steps">6. Ver os passos</h3>
+<p>Clique na sua macro na biblioteca. O editor à direita lista os passos: cada letra são dois passos, <span class="ui">Tecla ↓ apertar</span> e <span class="ui">Tecla ↑ soltar</span>.</p>
+<figure>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="img/pt-dark/first-macro-steps.png"><img src="img/pt-light/first-macro-steps.png" alt="Lista de passos da macro gravada, com passos de apertar e soltar tecla" width="828" height="633"></picture>
+  <figcaption>Cada linha é um passo. <span class="ui">Espera (ms)</span> é quanto o app espera antes daquele passo; <span class="ui">Momento (s)</span> é quando ele acontece desde o começo; <span class="ui">Detalhe</span> mostra a tecla.</figcaption>
+</figure>
+
+<h3 id="change">7. Fazer uma pequena mudança</h3>
+<ol class="steps">
+  <li><strong>Renomear a macro:</strong> clique no campo <span class="ui">Nome</span> acima dos passos, digite <code>Teste olá</code> e aperte <kbd>Enter</kbd>.</li>
+  <li><strong>Pôr uma pausa:</strong> dê dois cliques na célula <span class="ui">Espera (ms)</span> do primeiro passo <span class="ui">Tecla ↓ apertar</span>, digite <code>2000</code> e aperte <kbd>Enter</kbd>. Agora a macro espera 2 segundos antes de digitar.</li>
+  <li>Aperte <kbd>F1</kbd> num Bloco de Notas vazio para ver a diferença.</li>
+  <li><strong>Mudou de ideia?</strong> Clique na lista de passos e aperte <kbd>Ctrl</kbd>+<kbd>Z</kbd> para desfazer, <kbd>Ctrl</kbd>+<kbd>Y</kbd> para refazer.</li>
+</ol>
+<div class="note"><strong>Observação:</strong> não existe botão Salvar para as edições. Toda mudança é salva na hora.</div>
+
+<h3 id="learned">8. O que você aprendeu</h3>
+<ul>
+  <li><kbd>Ctrl</kbd>+<kbd>R</kbd> grava, <kbd>Ctrl</kbd>+<kbd>E</kbd> salva, <kbd>Ctrl</kbd>+<kbd>J</kbd> descarta.</li>
+  <li><kbd>F1</kbd>–<kbd>F12</kbd> reproduzem macros; <kbd>Ctrl</kbd>+<kbd>K</kbd> para.</li>
+  <li>Uma macro é uma lista de passos, e você edita cada passo direto na lista.</li>
+</ul>
+<p>Próximo: a <a href="#part2">Parte 2</a> tem receitas curtas para tarefas específicas, como repetir uma macro ou reagir ao que aparece na tela.</p>
+
+<!-- ===================================================================== PARTE 2 -->
+<h2 class="part" id="part2" data-tab="2 · Guias rápidos">Parte 2 — Guias rápidos</h2>
+<p class="part-sub">Receitas curtas. Cada uma resolve um problema. Escolha a que você precisa.</p>
+
+<h3 id="h-repeat">Repetir uma macro várias vezes ou sem parar</h3>
+<ol class="steps">
+  <li>Selecione a macro na biblioteca.</li>
+  <li>No editor, ponha em <span class="ui">Executar</span> o número de vezes. <code>0</code> quer dizer sem parar, até você apertar <kbd>Ctrl</kbd>+<kbd>K</kbd>.</li>
+  <li>Opcional: <span class="ui">Espera antes de repetir</span> (ms entre uma vez e a próxima) e <span class="ui">Espera inicial</span> (ms antes da primeira vez).</li>
+  <li>Opcional: marque <span class="ui">Som ao concluir</span> para ouvir dois bipes quando a macro terminar sozinha (não quando você para).</li>
+</ol>
+
+<h3 id="h-keys">Pôr ou tirar uma tecla F</h3>
+<ul>
+  <li><strong>Pôr:</strong> selecione a macro e escolha uma tecla no campo <span class="ui">Atalho</span> do editor. Se a tecla já tiver uma macro, o app pergunta antes de trocar.</li>
+  <li><strong>Tirar de uma tecla:</strong> clique na tecla no painel <span class="ui">Atalhos F1–F12</span> e clique em <span class="ui">Tirar a macro desta tecla</span>, ou escolha <span class="ui">—</span> no campo Atalho.</li>
+  <li><strong>Tirar de todas:</strong> clique em <span class="ui">Tirar todas as macros</span> e confirme. As macros continuam na biblioteca; só as teclas ficam livres.</li>
+  <li>Clicar numa tecla do painel seleciona a macro dela na biblioteca.</li>
+</ul>
+
+<h3 id="h-edit">Editar passos</h3>
+<p>Primeiro clique na lista de passos, para os atalhos de teclado agirem nela.</p>
+<table>
+  <thead><tr><th>Para…</th><th>Faça isto</th></tr></thead>
+  <tbody>
+    <tr><td>Mudar uma espera, X ou Y</td><td>Dois cliques na célula, digite, <kbd>Enter</kbd> (<kbd>Tab</kbd> vai para a próxima linha, <kbd>Esc</kbd> cancela)</td></tr>
+    <tr><td>Mudar a tecla de um passo de tecla</td><td>Dois cliques no <span class="ui">Detalhe</span> e aperte a nova tecla. O passo de soltar correspondente muda junto.</td></tr>
+    <tr><td>Mudar tudo num passo</td><td>Dois cliques em outra coluna, <kbd>Enter</kbd>, ou clique em <span class="ui">Editar</span></td></tr>
+    <tr><td>Pôr um passo novo</td><td>Clique com o botão direito na linha de cima de onde ele deve entrar (ou selecione a linha e clique em <span class="ui">Inserir</span>) e escolha o tipo. <span class="ui">Capturar posição do mouse (3 s)</span> deixa você apontar o lugar.</td></tr>
+    <tr><td>Mover passos</td><td>Selecione e clique em <span class="ui">↑</span> / <span class="ui">↓</span>. Segure o botão para continuar movendo.</td></tr>
+    <tr><td>Copiar / recortar / colar</td><td><kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>Ctrl</kbd>+<kbd>X</kbd> / <kbd>Ctrl</kbd>+<kbd>V</kbd>. Colar põe depois do passo selecionado, também em outra macro.</td></tr>
+    <tr><td>Achar um passo</td><td><kbd>Ctrl</kbd>+<kbd>F</kbd> abre o <span class="ui">Achar passo</span> em cima da lista de passos. Digite qualquer parte do passo (ação, tecla, detalhe, nome do grupo). <kbd>Enter</kbd> ou <kbd>F3</kbd> vai para o próximo, <kbd>Shift</kbd>+<kbd>Enter</kbd> ou <kbd>Shift</kbd>+<kbd>F3</kbd> para o anterior, <kbd>Esc</kbd> fecha. Movimentos do mouse escondidos não entram na busca.</td></tr>
+    <tr><td>Duplicar / excluir</td><td><span class="ui">Duplicar</span> / <span class="ui">Excluir</span> (ou a tecla <kbd>Delete</kbd>)</td></tr>
+    <tr><td>Juntar vários movimentos pequenos do mouse num só</td><td>Selecione movimentos seguidos e aperte <kbd>Ctrl</kbd>+<kbd>M</kbd> (ou <span class="ui">Mesclar</span>)</td></tr>
+    <tr><td>Acelerar ou desacelerar uma macro</td><td><span class="ui">Esperas</span>: muda as esperas em %, põe um valor fixo ou soma ms. 50% em todos os passos = duas vezes mais rápido.</td></tr>
+    <tr><td>Esconder as centenas de linhas de movimento do mouse</td><td>Desmarque <span class="ui">Mostrar movimentos do mouse</span></td></tr>
+  </tbody>
+</table>
+<figure>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="img/pt-dark/insert-step.png"><img src="img/pt-light/insert-step.png" alt="A janela Inserir passo com o tipo Se (condição) e o menu do tipo de condição" width="506" height="301"></picture>
+  <figcaption><span class="ui">Inserir</span> põe um passo novo depois do selecionado. Os campos mudam conforme o tipo escolhido.</figcaption>
+</figure>
+
+<h3 id="h-folders">Organizar a biblioteca</h3>
+<ul>
+  <li><strong>Macro nova, vazia:</strong> clique em <span class="ui">Nova</span> e depois ponha passos com <span class="ui">Inserir</span>.</li>
+  <li><strong>Mudar a ordem:</strong> arraste uma macro para cima ou para baixo. Uma linha azul mostra onde ela vai ficar.</li>
+  <li><strong>Pasta nova:</strong> clique em <span class="ui">Nova pasta</span>, digite o nome e aperte <kbd>Enter</kbd>. Se houver várias macros selecionadas, elas vão para a pasta nova.</li>
+  <li><strong>Pôr uma macro numa pasta:</strong> arraste até o <em>meio</em> da linha da pasta (a pasta fica azul) e solte. Ou clique com o botão direito nela &gt; <span class="ui">Mover para a pasta</span>.</li>
+  <li><strong>Tirar da pasta:</strong> arraste até uma macro fora de pasta, ou botão direito &gt; <span class="ui">Tirar da pasta</span>.</li>
+  <li><strong>Renomear uma pasta:</strong> selecione e aperte <kbd>F2</kbd>.</li>
+  <li><strong>Pastas no disco:</strong> cada pasta da biblioteca é uma pasta de verdade em <code>macros</code>, e cada arquivo de macro tem o nome da macro. Com o app fechado, você também pode organizar pelo Explorador de Arquivos: mover um arquivo para outra pasta ou criar uma pasta em <code>macros</code>. Na próxima vez que o app abrir, a biblioteca segue o que está no disco.</li>
+  <li><strong>Excluir uma pasta:</strong> selecione e aperte <kbd>Delete</kbd>. <span class="ui">Sim</span> exclui só a pasta (as macros ficam); <span class="ui">Apagar macros dentro da pasta</span> exclui a pasta e manda as macros dela para <code>macros\trash</code>.</li>
+  <li><strong>Selecionar várias macros:</strong> <kbd>Ctrl</kbd>+clique, <kbd>Shift</kbd>+clique ou <kbd>Ctrl</kbd>+<kbd>A</kbd>, e depois Duplicar, Excluir ou Exportar todas juntas.</li>
+</ul>
+<figure>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="img/pt-dark/library-folders.png"><img src="img/pt-light/library-folders.png" alt="A biblioteca de macros com uma pasta aberta e macros dentro dela" width="404" height="383"></picture>
+  <figcaption>Uma pasta junta macros. Clique na setinha (ou dê dois cliques na pasta) para abrir ou fechar.</figcaption>
+</figure>
+<figure>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="img/pt-dark/delete-folder.png"><img src="img/pt-light/delete-folder.png" alt="Janela de excluir pasta com três botões" width="492" height="157"></picture>
+  <figcaption>Excluir uma pasta nunca apaga macros, a não ser que você escolha <span class="ui">Apagar macros dentro da pasta</span>.</figcaption>
+</figure>
+
+<h3 id="h-blocks">Grupos, Se / Senão, Enquanto, Quando, Repetir e Ir para</h3>
+<p>Estes são <strong>blocos</strong>: uma linha de início, os passos de dentro e uma linha de <span class="ui">fim</span>. A coluna <span class="ui">Grupo(s)</span> mostra os nomes dos blocos; clique na setinha para fechar um bloco numa linha só.</p>
+<p>Cada bloco ganha uma cor própria, para você ver onde ele começa e termina. Um bloco dentro de outro usa um tom mais claro da sua cor. A linha <span class="ui">Senão</span> mantém sempre a cor própria dela.</p>
+<figure>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="img/pt-dark/steps-blocks.png"><img src="img/pt-light/steps-blocks.png" alt="Lista de passos com um grupo, um Se com Senão, um Repetir, um Enquanto e um Ir para" width="828" height="633"></picture>
+  <figcaption>De cima para baixo: um Grupo, um Se com Senão, um Repetir 3×, um Enquanto e um Ir para.</figcaption>
+</figure>
+<table>
+  <thead><tr><th>Bloco</th><th>O que faz</th><th>Como criar</th></tr></thead>
+  <tbody>
+    <tr><td>Grupo</td><td>Só organiza. A reprodução não muda.</td><td>Selecione passos e aperte <kbd>Ctrl</kbd>+<kbd>G</kbd>, ou dê dois cliques na coluna <span class="ui">Grupo(s)</span> do primeiro passo e depois do último.</td></tr>
+    <tr><td>Se</td><td>Faz os passos de dentro só quando a condição é verdadeira; senão, pula para depois do <span class="ui">fim</span>.</td><td><span class="ui">Inserir</span> &gt; <span class="ui">Se</span> e escolha a condição (<a href="#h-image">Comparar imagem</a>).</td></tr>
+    <tr><td>Senão</td><td>Dentro de um Se ou Quando: os passos depois da linha Senão rodam quando a condição é <em>falsa</em> (ou quando o tempo do Quando acaba).</td><td>Selecione um passo dentro do Se ou Quando, <span class="ui">Inserir</span> &gt; <span class="ui">Senão</span>. Um por bloco.</td></tr>
+    <tr><td>Enquanto</td><td>Repete os passos de dentro enquanto a condição for verdadeira (checa no começo de cada volta).</td><td><span class="ui">Inserir</span> &gt; <span class="ui">Enquanto</span>.</td></tr>
+    <tr><td>Quando</td><td>Espera a condição: checa a cada N ms, até um limite de tempo. Entra assim que ela fica verdadeira; se o tempo acabar, pula o bloco (ou faz o Senão).</td><td><span class="ui">Inserir</span> &gt; <span class="ui">Quando</span>. Veja <a href="#h-when">Esperar algo com o Quando</a>.</td></tr>
+    <tr><td>Repetir N vezes</td><td>Repete os passos de dentro N vezes. <code>0</code> = sem parar.</td><td><span class="ui">Inserir</span> &gt; <span class="ui">Repetir N vezes</span>. Dois cliques no Detalhe mudam o N.</td></tr>
+    <tr><td>Ir para o passo #</td><td>Pula para outro número de passo e continua dali (uma linha só, não é bloco).</td><td><span class="ui">Inserir</span> &gt; <span class="ui">Ir para o passo #</span>. O número acompanha o passo de destino se você movê-lo.</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li>Com passos selecionados, o <span class="ui">Inserir</span> oferece <span class="ui">Colocar os passos selecionados dentro do bloco</span>.</li>
+  <li>Delete numa linha de <span class="ui">fim</span> tira o bloco mas mantém os passos de dentro (igual a <span class="ui">Desagrupar</span>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd>).</li>
+  <li><kbd>Ctrl</kbd>+<kbd>K</kbd> para qualquer repetição, até uma sem fim.</li>
+</ul>
+
+<h3 id="h-image">Checar uma cor na tela (Comparar imagem)</h3>
+<p>Se, Enquanto e Quando precisam de uma <strong>condição</strong>. Escolha o tipo em <span class="ui">Condição</span> (no <span class="ui">Inserir</span> ou no <span class="ui">Editar</span>): <span class="ui">Imagem (cor de pixels)</span>, <span class="ui">Texto na tela (OCR)</span> ou <span class="ui">Variável</span>. Uma condição de imagem pergunta "este ponto da tela está vermelho agora?". Você escolhe um ou mais pontos.</p>
+<h4>Opção A — apontar com o mouse</h4>
+<ol class="steps">
+  <li>Dê dois cliques no <span class="ui">Detalhe</span> de uma linha Se, Enquanto ou Quando (ou clique em <span class="ui">Editar condição</span> no Inserir/Editar).</li>
+  <li>Ponha o mouse sobre o ponto no jogo ou programa e aperte <kbd>Ctrl</kbd>+<kbd>R</kbd>. A posição e a cor entram na lista. Repita para mais pontos.</li>
+  <li>Aperte <kbd>Ctrl</kbd>+<kbd>E</kbd> para salvar e fechar (<kbd>Ctrl</kbd>+<kbd>J</kbd> cancela). Funcionam mesmo com o jogo na frente.</li>
+</ol>
+<h4>Opção B — quando o mouse não funciona (jogos que controlam o cursor)</h4>
+<ol class="steps">
+  <li>Na janela Comparar imagem, clique em <span class="ui">Print em 3 s</span> e troque para o jogo.</li>
+  <li>Depois de 3 segundos o app tira um print da tela e mostra em 50% do tamanho.</li>
+  <li>Clique no ponto da imagem. Roda do mouse = zoom, arrastar com a roda apertada = mover a imagem, botão direito num marcador amarelo = tirar aquele pixel.</li>
+</ol>
+<figure>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="img/pt-dark/compare-image.png"><img src="img/pt-light/compare-image.png" alt="Janela Comparar imagem com dois pixels e o resultado ao vivo" width="681" height="543"></picture>
+  <figcaption>A coluna <span class="ui">Agora na tela</span> e a barra de resultado se atualizam ao vivo, para você conferir a condição antes de salvar.</figcaption>
+</figure>
+<figure>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="img/pt-dark/screenshot-viewer.png"><img src="img/pt-light/screenshot-viewer.png" alt="Janela do print com um marcador amarelo numerado num pixel escolhido" width="716" height="535"></picture>
+  <figcaption>A janela do print. Os quadrados amarelos marcam os pixels que já estão na lista.</figcaption>
+</figure>
+<p><strong>Combinar</strong> decide como vários pixels viram uma resposta só:</p>
+<table>
+  <thead><tr><th>Combinar</th><th>Verdadeiro quando…</th></tr></thead>
+  <tbody>
+    <tr><td>AND</td><td>todos os pixels batem</td></tr>
+    <tr><td>OR</td><td>pelo menos um bate</td></tr>
+    <tr><td>XOR</td><td>exatamente um bate</td></tr>
+    <tr><td>XAND</td><td>todos batem ou nenhum bate</td></tr>
+    <tr><td>NOT</td><td>nenhum bate</td></tr>
+  </tbody>
+</table>
+<p><strong>Tolerância de cor</strong> é quanto cada canal de cor (vermelho, verde, azul, 0–255) pode variar. <code>0</code> = cor exata; <code>8</code> aceita pequenas mudanças de luz. Sem pixels na lista, a condição é sempre falsa.</p>
+<div class="tip"><strong>Dica de mestre:</strong> a condição é checada uma vez, no momento em que o passo roda. Para <em>esperar</em> até algo aparecer, use um Quando, ou um Enquanto com NOT e um passo <span class="ui">Só esperar</span> dentro.</div>
+
+<h3 id="h-text">Checar um texto na tela (OCR)</h3>
+<p>Uma <strong>condição de texto</strong> lê uma região da tela e checa se uma palavra aparece ali, como "Wasted" ou "Vitória". Ela usa o DDOCR, o reconhecimento de texto do DDMRecorder feito sobre o motor aberto Tesseract. Ele lê no idioma do app (inglês ou português, com acentos), usando só a base daquele idioma.</p>
+<div class="note"><strong>Observação:</strong> o DDOCR é uma extensão opcional. Na primeira vez que você tenta ler a tela sem ele, o DDMRecorder pergunta se quer baixar e em quais idiomas (inglês, português). Também dá para baixar em <span class="ui">Opções</span> &gt; <span class="ui">Gravação</span> &gt; <span class="ui">Baixar o DDOCR</span>. Ele fica na pasta <code>ddocr</code>, ao lado do DDMRecorder.</div>
+<ol class="steps">
+  <li>No <span class="ui">Inserir</span>, escolha Se, Enquanto ou Quando e ponha <span class="ui">Condição</span> em <span class="ui">Texto na tela (OCR)</span>. A janela da condição abre.</li>
+  <li>Clique em <span class="ui">Print em 3 s</span> e troque para o jogo. No print, arraste um retângulo em volta de onde o texto aparece, com um pouco de folga.</li>
+  <li>Digite o <span class="ui">Texto procurado</span>. Marque <span class="ui">Verdadeiro quando o texto NÃO estiver na região</span> para inverter o teste.</li>
+  <li>Opcional: o <span class="ui">Perfil do DDOCR</span> escolhe o que o DDOCR aprendeu sobre esse jogo (veja <a href="#h-teach">Ensinar o DDOCR a ler um jogo</a>). <span class="ui">Aceitar parecido</span> aceita também leituras quase iguais, como <code>WA5TED</code> no lugar de <code>WASTED</code> (0/O, 1/I/l, 5/S e 8/B contam como iguais).</li>
+  <li>Clique em <span class="ui">Testar agora</span> e troque para o jogo. Depois de 3 segundos o app esconde todas as janelas dele, lê a região e volta mostrando o que o OCR leu e se a condição é verdadeira.</li>
+</ol>
+<figure>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="img/pt-dark/text-condition.png"><img src="img/pt-light/text-condition.png" alt="Janela Texto na tela com o perfil do DDOCR, o texto procurado e o Aceitar parecido" width="580" height="459"></picture>
+  <figcaption>A condição de texto. O <span class="ui">Leu errado? Ensinar</span> fica disponível depois do <span class="ui">Testar agora</span>.</figcaption>
+</figure>
+<div class="tip"><strong>Dica de mestre:</strong> deixe a região pequena. A leitura fica mais rápida e mais certa, e outros textos da tela não atrapalham. Maiúsculas/minúsculas, acentos e espaços não importam.</div>
+
+<h3 id="h-teach">Ensinar o DDOCR a ler um jogo</h3>
+<p>Alguns jogos usam fontes, cores e fundos que o OCR lê errado. Você pode ensinar o DDOCR com um print e o texto certo. O que ele aprende vai para um <strong>perfil</strong>, normalmente um por jogo, que qualquer condição de texto ou variável pode usar.</p>
+<ol class="steps">
+  <li>Na condição de texto (ou no <span class="ui">Variável: ler da tela</span>), escolha a região e clique em <span class="ui">Testar agora</span>.</li>
+  <li>Se leu errado, clique em <span class="ui">Leu errado? Ensinar</span>.</li>
+  <li>Arrume o <span class="ui">Texto certo</span> (ele começa com o que o DDOCR leu). <code>;/;</code> pula linha; o Enter também põe. <strong>Apague</strong> o que não é texto, como um ícone do jogo lido como letras: o DDOCR aprende a ignorar esse desenho. O <span class="ui">Texto real</span> mostra as suas mudanças: riscado em vermelho = apagado, verde = corrigido.</li>
+  <li>Digite o nome do <span class="ui">Perfil do jogo</span> (um nome novo cria o perfil).</li>
+  <li>Opcional: se o texto tem uma cor só dele, clique numa letra da imagem para escolher a <span class="ui">Cor do texto</span>. O DDOCR também procura sozinho.</li>
+  <li>Clique em <span class="ui">Ensinar e treinar</span>. Em poucos segundos o DDOCR testa dezenas de jeitos de preparar a imagem (só a cor do texto, preto e branco, aumento, linha ou bloco) e guarda o que lê certo as suas amostras.</li>
+</ol>
+<figure>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="img/pt-dark/teach-ddocr.png"><img src="img/pt-light/teach-ddocr.png" alt="Janela Ensinar o DDOCR com um print de jogo, o texto certo e o resultado do treino" width="585" height="608"></picture>
+  <figcaption>Depois do treino, a janela mostra quantas amostras ele lê certo antes e depois, o jeito de ler escolhido e as letras da fonte do jogo que aprendeu.</figcaption>
+</figure>
+<p><strong>Fonte do jogo:</strong> quando cada letra fica separada na imagem (comum nos textos de jogo), o DDOCR também aprende o desenho de cada letra. Aí ele lê palavras novas feitas com essas letras por comparação, até palavras que você nunca ensinou. Quanto mais amostras diferentes (3 a 5), mais letras ele conhece.</p>
+<p><strong>Palavras do jogo:</strong> as palavras das amostras entram na lista de palavras do perfil. Uma leitura parecida com uma delas é corrigida para ela. Você pode pôr palavras também.</p>
+<p>Para ver ou mudar os perfis: <span class="ui">Perfis</span> ao lado da lista de perfis, ou <span class="ui">Opções</span> &gt; <span class="ui">Gravação</span> &gt; <span class="ui">Perfis do DDOCR</span>. Lá você usa o <span class="ui">Adicionar amostra (print em 3 s)</span> (troque para o jogo, depois arraste em volta do texto no print e ensine), tira amostras, limpa a cor do texto, edita as palavras do jogo, usa o <span class="ui">Treinar de novo</span>, cria e exclui perfis.</p>
+<figure>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="img/pt-dark/ddocr-profiles.png"><img src="img/pt-light/ddocr-profiles.png" alt="Janela Perfis do DDOCR com as amostras, a cor do texto e as palavras do jogo" width="682" height="580"></picture>
+  <figcaption>A janela Perfis do DDOCR. Perfis excluídos vão para <code>ddocr\profiles\trash</code>.</figcaption>
+</figure>
+<div class="tip"><strong>Dica de mestre:</strong> ensine a mesma região que a macro vai checar, com o texto do jeito que ele aparece de verdade no jogo. Uma amostra com a região errada ensina errado.</div>
+
+<h3 id="h-when">Esperar algo com o Quando</h3>
+<p>Exemplo: <code>Quando | Texto = Wasted | a cada 100 ms, até 5000 ms</code>. A macro para na linha do Quando e checa a tela a cada 100 ms. Assim que "Wasted" aparece, ela entra no bloco. Se passarem 5 segundos sem aparecer, ela pula o bloco, como um Se que deu falso (ou faz o Senão, se houver).</p>
+<ul>
+  <li><span class="ui">Checar a cada</span>: 100 ms ou mais. Ler texto leva uns 10–30 ms, então cada checagem termina bem antes da próxima.</li>
+  <li>Limite de tempo <code>0</code> = checa uma vez só (igual a um Se).</li>
+  <li>Qualquer tipo de condição serve: imagem, texto ou variável.</li>
+</ul>
+
+<h3 id="h-vars">Usar variáveis</h3>
+<p>Uma <strong>variável</strong> guarda um valor enquanto a macro toca: um contador, ou um texto lido da tela. Crie com estes passos (<span class="ui">Inserir</span>):</p>
+<table>
+  <thead><tr><th>Passo</th><th>O que faz</th></tr></thead>
+  <tbody>
+    <tr><td>Variável: definir valor</td><td>Põe um número ou texto na variável, ex.: <code>Mortes = 0</code>.</td></tr>
+    <tr><td>Variável: somar</td><td>Soma um número (negativo subtrai). Uma variável sem valor ainda começa em 0.</td></tr>
+    <tr><td>Variável: ler da tela</td><td>Lê uma região da tela para a variável. Em <span class="ui">Ler</span>: <span class="ui">Texto (OCR)</span>, <span class="ui">Só números (OCR)</span> (só dígitos e / . , : % -, então o 0 nunca vira O), <span class="ui">Ícones</span> (ex.: corações: <code>2.75/4</code>) ou <span class="ui">Barra</span> (ex.: vida: <code>70</code>). Texto e números podem usar um perfil do DDOCR.</td></tr>
+  </tbody>
+</table>
+<p>No próprio passo <span class="ui">Variável: ler da tela</span>, o <span class="ui">Testar agora</span> mostra o valor que a variável receberia (3 s para trocar para o jogo), e o <span class="ui">Leu errado? Ensinar</span> abre o Ensinar o DDOCR.</p>
+<p><strong>Pegar só uma parte do texto:</strong> quando a região tem várias linhas e você quer só um valor, clique em <span class="ui">Testar agora</span> e depois em <span class="ui">Escolher a parte</span> (texto e números).</p>
+<ol class="steps">
+  <li>A <span class="ui">Variável desejada</span> começa com todo o texto lido entre <code>;(;</code> e <code>;);</code>.</li>
+  <li>Mova as marcas para a parte que você quer, ou selecione a parte com o mouse e clique em <span class="ui">Marcar a seleção</span>.</li>
+  <li>O <span class="ui">Valor da variável</span> mostra o que fica de fora (riscado em vermelho) e o que vai para a variável (verde). Clique em <span class="ui">Usar esta parte</span>.</li>
+</ol>
+<figure>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="img/pt-dark/pick-part.png"><img src="img/pt-light/pick-part.png" alt="Janela Escolher a parte: Reward ;(;350;); gold marcado, a variável recebe 350" width="618" height="495"></picture>
+  <figcaption>Marcando <code>Reward ;(;350;); gold</code>: a variável recebe <code>350</code>.</figcaption>
+</figure>
+<p>As palavras ao lado da parte marcada viram o guia, então continua funcionando quando o valor muda (<code>Reward 350</code>, depois <code>Reward 1200</code>). Com o texto lido <code>Act II ;/; Kills: 18 ;/; Reward 350 gold per run</code>:</p>
+<ul>
+  <li><code>Kills: ;(;18;);</code> pega o que vem depois de <code>Kills:</code>, até o fim da linha: <code>18</code>.</li>
+  <li><code>;(;Act II;);</code> pega a linha inteira.</li>
+  <li><code>Act ;(;II;);</code> com <span class="ui">Romanos viram número (II = 2)</span> pega <code>2</code>, então uma condição pode usar <code>Ato = 2</code>.</li>
+</ul>
+<p>Pequenos erros de leitura ainda batem (<code>Ki1ls</code> acha <code>Kills</code>). Se o guia não estiver na tela, a variável fica vazia, e o <span class="ui">Testar agora</span> avisa e mostra o que foi lido.</p>
+<p><strong>Ver os valores:</strong> clique em <span class="ui">Variáveis</span> (acima da lista de passos). Uma janelinha fica por cima e mostra cada variável da macro, atualizando ao vivo enquanto ela toca; depois da reprodução ficam os últimos valores.</p>
+<p>Depois use <span class="ui">Condição</span> = <span class="ui">Variável</span> num Se, Enquanto ou Quando, por exemplo <code>Vida &lt; 30</code>, <code>Mortes &gt;= 3</code> ou <code>Status contém chefe</code>. Quando o valor é um número, a comparação é numérica e usa o primeiro número da variável ("HP 30/100" conta como 30). As variáveis começam vazias cada vez que você reproduz a macro e mantêm os valores entre as repetições do <span class="ui">Executar</span>.</p>
+
+<h3 id="h-icons">Ler corações ou uma barra de vida</h3>
+<p>Muitos jogos mostram a vida em ícones (corações no Zelda ou no Minecraft) ou numa barra (Pokémon, Diablo). O <span class="ui">Variável: ler da tela</span> transforma isso num número.</p>
+<ol class="steps">
+  <li><span class="ui">Inserir</span> &gt; <span class="ui">Variável: ler da tela</span> e digite o nome da variável (ex.: <code>Vida</code>).</li>
+  <li>Em <span class="ui">Ler</span>, escolha <span class="ui">Ícones</span> ou <span class="ui">Barra</span>. A janela de configurar abre.</li>
+  <li>Clique em <span class="ui">Print em 3 s</span>, troque para o jogo e arraste um retângulo em volta dos ícones (ou só em volta da barra, de ponta a ponta).</li>
+  <li><strong>Ícones:</strong> clique num ícone cheio na imagem para a <span class="ui">Cor cheia</span> e depois num ícone vazio para a <span class="ui">Cor vazia</span>. Escolha as <span class="ui">Frações</span>: só inteiros, meio (Minecraft) ou quarto (Zelda).<br><strong>Barra:</strong> clique na parte cheia da barra.</li>
+  <li>Clique em <span class="ui">Calibrar com esta imagem</span> com pelo menos um ícone cheio (ou a barra cheia) na tela. O <span class="ui">Resultado nesta imagem</span> mostra o que vai para a variável.</li>
+</ol>
+<figure>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="img/pt-dark/read-icons.png"><img src="img/pt-light/read-icons.png" alt="Janela Ler ícones da tela com dez corações, as cores cheia e vazia e o resultado 7.5/10" width="604" height="488"></picture>
+  <figcaption>Ícones: a variável recebe cheios/total, aqui <code>7.5/10</code>. Uma barra dá a porcentagem, ex.: <code>70</code>.</figcaption>
+</figure>
+<p>Numa condição, <code>Vida &lt; 3</code> compara os ícones cheios (o primeiro número). A <span class="ui">Tolerância de cor</span> é quanto cada canal de cor pode variar; aumente se os ícones tiverem sombra.</p>
+
+<h3 id="h-games">Jogos 3D e a câmera</h3>
+<p>Cada macro tem um campo <span class="ui">Mouse</span>:</p>
+<ul>
+  <li><strong>Automático</strong> (padrão): nos menus o mouse vai para a posição gravada; quando o cursor estava escondido (controle da câmera), o app repete o movimento (aparece como <span class="ui">Mover câmera</span>).</li>
+  <li><strong>Posição na tela</strong>: vai sempre para o X, Y gravado.</li>
+  <li><strong>Relativo (câmera 3D)</strong>: repete sempre o movimento. Use se a câmera não se mexer no Automático.</li>
+</ul>
+<p>Grave e reproduza com a mesma sensibilidade do mouse no jogo, e comece da mesma visão da câmera. <a href="#e-camera">Por quê?</a></p>
+
+<h3 id="h-options">Mudar atalhos, sons, idioma ou cores</h3>
+<p>Clique em <span class="ui">Opções</span> na barra de botões. A lista à esquerda tem quatro seções: <span class="ui">Geral</span>, <span class="ui">Gravação</span>, <span class="ui">Aparência</span> e <span class="ui">Atalhos</span>. <kbd>Ctrl</kbd>+<kbd>Tab</kbd> vai para a próxima.</p>
+<ul>
+  <li><strong>Seção Atalhos:</strong> clique em <span class="ui">Alterar</span> ao lado de uma ação e aperte a nova tecla (pode juntar <kbd>Ctrl</kbd>, <kbd>Shift</kbd> ou <kbd>Alt</kbd>). <span class="ui">Restaurar padrão</span> volta para Ctrl+R / Ctrl+E / Ctrl+J / Ctrl+K.</li>
+  <li><strong>Desligar os atalhos para os outros programas:</strong> desmarque <span class="ui">Atalhos globais ligados</span> na barra de botões (por exemplo, para o <kbd>Ctrl</kbd>+<kbd>R</kbd> voltar a recarregar páginas no navegador).</li>
+  <li><strong>Sons:</strong> seção Geral, <span class="ui">Som ao começar, salvar e descartar gravação e ao interromper a reprodução</span>.</li>
+  <li><strong>Idioma:</strong> seção Geral, <span class="ui">Idioma / Language</span>: English ou Português. O app oferece reiniciar para aplicar. A janela Tutorial passa a mostrar este guia nesse idioma.</li>
+  <li><strong>Claro ou escuro:</strong> seção Aparência, <span class="ui">Tema</span>: <span class="ui">Igual ao Windows</span> (padrão), <span class="ui">Claro</span> ou <span class="ui">Escuro</span>.</li>
+  <li><strong>Modo para daltonismo:</strong> seção Aparência. Troca as cores que têm significado (gravando, blocos, verdadeiro/falso) pelo conjunto da Color Universal Design, que pessoas com qualquer tipo de daltonismo conseguem distinguir. O azul principal continua o mesmo.</li>
+</ul>
+<p>Tema e modo para daltonismo valem quando o app reinicia; ao clicar em <span class="ui">Salvar</span>, ele pergunta se reinicia agora.</p>
+<figure>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="img/pt-dark/options-general.png"><img src="img/pt-light/options-general.png" alt="Janela Opções, seção Geral, com o menu de idioma" width="779" height="462"></picture>
+  <figcaption>Opções, seção Geral.</figcaption>
+</figure>
+<figure>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="img/pt-dark/options-look.png"><img src="img/pt-light/options-look.png" alt="Janela Opções, seção Aparência, com as opções de tema e o modo para daltonismo" width="779" height="462"></picture>
+  <figcaption>Opções, seção Aparência.</figcaption>
+</figure>
+<figure>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="img/pt-dark/options-hotkeys.png"><img src="img/pt-light/options-hotkeys.png" alt="Janela Opções, seção Atalhos, com as quatro ações configuráveis" width="779" height="462"></picture>
+  <figcaption>Opções, seção Atalhos.</figcaption>
+</figure>
+
+<h3 id="h-files">Importar, exportar e recuperar macros</h3>
+<ul>
+  <li><strong>Exportar:</strong> selecione uma ou mais macros e clique em <span class="ui">Exportar</span>. Cada macro vira um arquivo <code>.json</code> que você pode copiar para outro computador.</li>
+  <li><strong>Importar:</strong> clique em <span class="ui">Importar</span> e escolha os arquivos <code>.json</code>. Eles entram no fim da biblioteca. As pastas não são exportadas nem importadas.</li>
+  <li><strong>Recuperar uma macro excluída:</strong> as macros excluídas vão para <code>macros\trash</code>. Use <span class="ui">Importar</span> no arquivo de lá.</li>
+  <li><strong>Esvaziar a pasta trash:</strong> quando ela tem 20 macros ou a mais antiga tem 30 dias, o app oferece esvaziar ao abrir (<span class="ui">Esvaziar</span>, <span class="ui">Abrir a pasta</span> ou <span class="ui">Agora não</span>, que pergunta de novo depois de 14 dias). Esvaziar manda os arquivos para a Lixeira do Windows, então ainda dá para restaurar de lá. <span class="ui">Opções</span> &gt; <span class="ui">Geral</span> desliga o lembrete e tem <span class="ui">Esvaziar agora</span>.</li>
+</ul>
+
+<!-- ===================================================================== PARTE 3 -->
+<h2 class="part" id="part3" data-tab="3 · Referência">Parte 3 — Referência</h2>
+<p class="part-sub">Consulte aqui. As teclas mostradas são as padrão; as quatro primeiras dá para mudar nas Opções.</p>
+
+<h3 id="r-shortcuts">Atalhos de teclado</h3>
+<h4>Globais (valem com o app aberto, mesmo em outra janela)</h4>
+<table>
+  <thead><tr><th>Tecla</th><th>Ação</th><th>Quando</th></tr></thead>
+  <tbody>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>R</kbd></td><td>Começa a gravar</td><td>App parado, atalhos globais ligados</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>Para e salva a gravação</td><td>Durante a gravação</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>J</kbd></td><td>Para e descarta a gravação</td><td>Durante a gravação</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>K</kbd></td><td>Para a reprodução (também para repetições sem fim)</td><td>Durante a reprodução</td></tr>
+    <tr><td><kbd>F1</kbd>–<kbd>F12</kbd></td><td>Reproduz a macro daquela tecla</td><td>App parado, atalhos globais ligados</td></tr>
+  </tbody>
+</table>
+<h4>Janela Comparar imagem</h4>
+<table>
+  <thead><tr><th>Tecla</th><th>Ação</th></tr></thead>
+  <tbody>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>R</kbd></td><td>Põe na lista o pixel embaixo do mouse</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>Salva e fecha</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>J</kbd></td><td>Cancela e fecha</td></tr>
+    <tr><td>Roda do mouse</td><td>Zoom no print (na janela do print)</td></tr>
+    <tr><td>Arrastar com a roda apertada</td><td>Move o print</td></tr>
+    <tr><td>Botão direito num marcador</td><td>Tira aquele pixel</td></tr>
+  </tbody>
+</table>
+<h4>Lista de passos (clique na lista antes)</h4>
+<table>
+  <thead><tr><th>Tecla</th><th>Ação</th></tr></thead>
+  <tbody>
+    <tr><td><kbd>↑</kbd> / <kbd>↓</kbd></td><td>Passo anterior / próximo</td></tr>
+    <tr><td><kbd>Home</kbd> / <kbd>End</kbd></td><td>Primeiro / último passo</td></tr>
+    <tr><td><kbd>PgUp</kbd> / <kbd>PgDn</kbd></td><td>Uma página acima / abaixo</td></tr>
+    <tr><td><kbd>Shift</kbd> + qualquer um acima</td><td>Aumenta a seleção</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>A</kbd></td><td>Seleciona todos os passos</td></tr>
+    <tr><td><kbd>Enter</kbd></td><td>Edita o passo selecionado</td></tr>
+    <tr><td><kbd>Delete</kbd></td><td>Exclui os passos selecionados (numa linha de <em>fim</em>: tira o bloco e mantém os passos)</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>X</kbd> / <kbd>V</kbd></td><td>Copia / recorta / cola passos</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>Desfaz / refaz (até 50 por macro)</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>M</kbd></td><td>Mescla movimentos seguidos do mouse</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>G</kbd></td><td>Agrupa os passos selecionados</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd>, <kbd>F3</kbd> / <kbd>Shift</kbd>+<kbd>F3</kbd></td><td>Acha um passo na macro; próximo / anterior</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></td><td>Desagrupa</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>Cancela uma edição ou a marcação de um grupo</td></tr>
+    <tr><td>Botão direito</td><td>Inserir um passo depois daquela linha</td></tr>
+  </tbody>
+</table>
+<h4>Biblioteca de macros</h4>
+<table>
+  <thead><tr><th>Tecla / mouse</th><th>Ação</th></tr></thead>
+  <tbody>
+    <tr><td>Arrastar</td><td>Muda a ordem; solte no meio de uma pasta para pôr dentro</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+clique, <kbd>Shift</kbd>+clique, <kbd>Ctrl</kbd>+<kbd>A</kbd></td><td>Seleciona várias macros</td></tr>
+    <tr><td><kbd>Delete</kbd></td><td>Exclui as macros ou a pasta selecionadas</td></tr>
+    <tr><td><kbd>F2</kbd></td><td>Renomeia a pasta selecionada</td></tr>
+    <tr><td>Botão direito</td><td>Nova pasta, Renomear, Excluir pasta, Mover para a pasta, Tirar da pasta</td></tr>
+  </tbody>
+</table>
+
+<h3 id="r-steps">Tipos de passo</h3>
+<table>
+  <thead><tr><th>Ação mostrada</th><th>Significado</th></tr></thead>
+  <tbody>
+    <tr><td>Mover mouse</td><td>Leva o cursor até X, Y</td></tr>
+    <tr><td>Mover câmera</td><td>Move o mouse em Δx, Δy (jogos 3D, cursor escondido)</td></tr>
+    <tr><td>Botão esquerdo/direito/do meio/lateral<br>↓ apertar, ↑ soltar</td><td>Um botão do mouse desce ou sobe. Um clique é um de cada.</td></tr>
+    <tr><td>Rolagem ↑ ↓ ← →</td><td>Roda do mouse. 120 = um dente.</td></tr>
+    <tr><td>Tecla ↓ apertar, Tecla ↑ soltar</td><td>Uma tecla do teclado desce ou sobe</td></tr>
+    <tr><td>Só esperar</td><td>Só espera o seu tempo</td></tr>
+    <tr><td>Grupo, Se, Senão, Enquanto, Quando, Repetir, fim</td><td>Blocos (veja a <a href="#h-blocks">Parte 2</a>)</td></tr>
+    <tr><td>Variável: definir, somar, ler da tela</td><td>Muda uma variável (veja a <a href="#h-vars">Parte 2</a>)</td></tr>
+    <tr><td>Ir para o passo #</td><td>Continua de outro passo</td></tr>
+  </tbody>
+</table>
+
+<h3 id="r-columns">Colunas da lista de passos</h3>
+<table>
+  <thead><tr><th>Coluna</th><th>Significado</th></tr></thead>
+  <tbody>
+    <tr><td>Grupo(s)</td><td>Nome do bloco, com a setinha de abrir ou fechar</td></tr>
+    <tr><td>#</td><td>Número do passo (usado pelo Ir para)</td></tr>
+    <tr><td>Momento (s)</td><td>Quando o passo acontece, contado desde o começo (sem contar repetições)</td></tr>
+    <tr><td>Espera (ms)</td><td>Quanto esperar antes deste passo</td></tr>
+    <tr><td>Ação</td><td>O que o passo faz</td></tr>
+    <tr><td>X, Y</td><td>Posição na tela (passos do mouse)</td></tr>
+    <tr><td>Detalhe</td><td>Nome da tecla, Δx Δy, valor da rolagem, condição, número de repetições, destino do pulo</td></tr>
+  </tbody>
+</table>
+
+<h3 id="r-options">Janela Opções</h3>
+<table>
+  <thead><tr><th>Configuração</th><th>Padrão</th><th>O que faz</th></tr></thead>
+  <tbody>
+    <tr><td>Geral: Idioma / Language</td><td>English</td><td>English ou Português; reinicie para aplicar</td></tr>
+    <tr><td>Geral: Minimizar o app ao gravar/reproduzir pelos botões</td><td>Ligado</td><td>Tira a janela do caminho</td></tr>
+    <tr><td>Geral: Som ao começar, salvar, descartar, interromper</td><td>Ligado</td><td>Sons curtos de aviso</td></tr>
+    <tr><td>Gravação: Gravação do mouse</td><td>Trajeto completo</td><td>Ou só as posições dos cliques e da rolagem (macros bem menores)</td></tr>
+    <tr><td>Gravação: Intervalo mínimo entre movimentos gravados</td><td>10 ms</td><td>Maior = arquivo menor, trajeto menos fiel</td></tr>
+    <tr><td>Gravação: Leitura de texto na tela (OCR)</td><td>DDOCR</td><td>Mostra o idioma do OCR (segue o idioma do app) ou avisa que falta o DDOCR. <span class="ui">Baixar o DDOCR</span> instala (ou baixa outro idioma).</td></tr>
+    <tr><td>Gravação: Perfis do DDOCR</td><td>nenhum</td><td>O que você ensinou ao DDOCR sobre cada jogo (veja a <a href="#h-teach">Parte 2</a>)</td></tr>
+    <tr><td>Aparência: Tema</td><td>Igual ao Windows</td><td>Claro ou Escuro; reinicie para aplicar</td></tr>
+    <tr><td>Aparência: Modo para daltonismo</td><td>Desligado</td><td>Cores da Color Universal Design para gravando, blocos e verdadeiro/falso; reinicie para aplicar</td></tr>
+    <tr><td>Atalhos</td><td>Ctrl+R, Ctrl+E, Ctrl+J, Ctrl+K</td><td>Gravar, Salvar gravação, Descartar gravação, Interromper a reprodução. F1–F12 sozinhas não podem (são das macros); Esc sozinho só no Interromper.</td></tr>
+  </tbody>
+</table>
+
+<h3 id="r-files">Arquivos e pastas</h3>
+<table>
+  <thead><tr><th>Caminho</th><th>Conteúdo</th></tr></thead>
+  <tbody>
+    <tr><td><code>DDMRecorder.exe</code></td><td>Abre o app</td></tr>
+    <tr><td><code>_internal\</code></td><td>Partes do programa (Python). Não mexa.</td></tr>
+    <tr><td><code>macros\&lt;nome&gt;.json</code></td><td>Suas macros, um arquivo cada (texto simples), com o nome da macro. Uma macro numa pasta da biblioteca fica em <code>macros\&lt;pasta&gt;\</code>. Renomear a macro ou a pasta no app renomeia o arquivo ou a pasta.</td></tr>
+    <tr><td><code>macros\trash\</code></td><td>Macros excluídas (dá para recuperar)</td></tr>
+    <tr><td><code>config.json</code></td><td>Teclas F, pastas, ordem, idioma e opções</td></tr>
+    <tr><td><code>lang\en.json</code></td><td>Textos em inglês</td></tr>
+    <tr><td><code>ddocr\</code></td><td>A extensão DDOCR (leitura da tela), só se você baixou: <code>tesseract\</code> (motor), <code>tessdata\</code> (idiomas), <code>python\</code> (numpy) e <code>licenses\</code></td></tr>
+    <tr><td><code>ddocr\profiles\</code></td><td>Perfis do DDOCR: um <code>.json</code> por jogo, com as amostras (<code>.png</code>) numa pasta de mesmo nome. Perfis excluídos vão para <code>ddocr\profiles\trash</code>.</td></tr>
+    <tr><td><code>ddocr_packages.json</code></td><td>Tamanhos que o aviso de download do DDOCR mostra</td></tr>
+    <tr><td><code>sounds\*.wav</code></td><td>Sons. Troque um arquivo por outro .wav com o mesmo nome para mudar o som.</td></tr>
+    <tr><td><code>icon\ddmr.ico</code></td><td>O ícone do app</td></tr>
+    <tr><td><code>errors.log</code></td><td>Só aparece se acontecer um erro</td></tr>
+    <tr><td><code>LICENSE.txt</code></td><td>A licença do DDMRecorder (GNU GPL v3.0)</td></tr>
+    <tr><td><code>licenses\</code></td><td>Licenças das partes de código aberto dentro do app (Python, Tcl/Tk e outras)</td></tr>
+    <tr><td><code>docs\tutorial.html</code>, <code>docs\tutorial.pt.html</code></td><td>Este guia em inglês e em português (a janela Tutorial lê o do idioma do app; eles também abrem no navegador)</td></tr>
+  </tbody>
+</table>
+
+<!-- ===================================================================== PARTE 4 -->
+<h2 class="part" id="part4" data-tab="4 · Como funciona">Parte 4 — Como funciona</h2>
+<p class="part-sub">O porquê das coisas: ajuda a entender o comportamento do app.</p>
+
+<h3 id="e-timing">Como o tempo funciona</h3>
+<p>Cada passo guarda uma <strong>espera</strong>: o tempo entre o passo anterior e este. Se você parou 10 segundos antes de um clique durante a gravação, aquele clique tem espera de 10000 ms. Mude para 5000 e a macro espera 5 segundos. A coluna <span class="ui">Momento (s)</span> soma as esperas para você ver quando cada passo acontece.</p>
+<p>Com <span class="ui">Mostrar movimentos do mouse</span> desmarcado, os movimentos escondidos continuam contando. A espera de um clique é medida a partir do passo logo antes dele, que pode ser um movimento escondido; por isso o <span class="ui">Momento (s)</span> é o melhor guia quando os movimentos estão escondidos.</p>
+<p>O tempo é fixo: a macro não "sabe" que um programa ainda está carregando. Se o computador estiver mais lento do que na gravação, aumente as esperas nos pontos de carregamento (ou ponha um passo <span class="ui">Só esperar</span>, ou use um Quando com uma condição de imagem).</p>
+
+<h3 id="e-camera">Por que jogos precisam do mouse relativo</h3>
+<p>Na área de trabalho, um clique acontece numa <em>posição</em> (X, Y). Num jogo 3D, a câmera ignora a posição e lê quanto o mouse <em>andou</em>. Quando o jogo esconde o cursor, o app grava esse movimento (Δx, Δy) e, no modo <span class="ui">Automático</span>, reproduz como movimento. Por ser movimento, o resultado depende de onde a câmera estava quando a macro começou e da sensibilidade do mouse, então mantenha os dois iguais aos da gravação.</p>
+
+<h3 id="e-limits">Limitações</h3>
+<ul>
+  <li><strong>Jogos com anti-cheat:</strong> muitos jogos online ignoram ou detectam entrada simulada, e usar macros pode quebrar as regras e dar banimento. Não use nesses jogos.</li>
+  <li><strong>Programas rodando como administrador</strong> (Gerenciador de Tarefas, instaladores): o Windows não deixa um programa comum controlá-los. Rode o app como administrador também (botão direito no <code>DDMRecorder.exe</code> &gt; Executar como administrador). A tela do UAC e o Ctrl+Alt+Del nunca podem ser controlados.</li>
+  <li><strong>Mudanças de tela:</strong> as macros repetem as mesmas posições de pixel. Outra resolução, escala (100%, 125%…), monitor ou posição de janela faz o clique cair no lugar errado. O app avisa na barra de status, mas não corrige. Maximize a janela do programa ao gravar.</li>
+  <li><strong>Jogos em tela cheia exclusiva</strong> podem esconder a tela dos outros programas: as cores saem erradas ou o print fica preto. Use o modo janela sem bordas.</li>
+  <li>A reprodução não funciona com a tela bloqueada ou o computador em suspensão.</li>
+</ul>
+
+<h3 id="e-antivirus">Se o Windows ou o antivírus reclamar</h3>
+<p>Para gravar macros e pegar os atalhos, o DDMRecorder observa o teclado e o mouse. Programas que roubam senhas fazem o mesmo, então alguns antivírus acusam apps novos que fazem isso mesmo quando eles são seguros (um "falso positivo"). O DDMRecorder é uma pasta comum (não um arquivo único que se desempacota sozinho), não muda configurações do Windows e não roda como administrador, o que deixa esses avisos mais raros, mas não dá para acabar com eles. Só libere uma cópia baixada da página oficial.</p>
+<ul>
+  <li><strong>"O Windows protegeu o computador" (SmartScreen):</strong> clique em <span class="ui">Mais informações</span> &gt; <span class="ui">Executar assim mesmo</span>. O Windows pergunta só uma vez para aquele arquivo. Para não perguntar na pasta toda, faça antes de descompactar: botão direito no <code>.zip</code> baixado &gt; <span class="ui">Propriedades</span> &gt; marque <span class="ui">Desbloquear</span> &gt; <span class="ui">OK</span>.</li>
+  <li><strong>A Segurança do Windows colocou um arquivo em quarentena:</strong> abra <span class="ui">Segurança do Windows</span> &gt; <span class="ui">Proteção contra vírus e ameaças</span> &gt; <span class="ui">Histórico de proteção</span>, abra o item &gt; <span class="ui">Ações</span> &gt; <span class="ui">Permitir no dispositivo</span>. Depois disso ele não pergunta de novo para aquele arquivo.</li>
+  <li><strong>Outros antivírus:</strong> adicione a pasta do DDMRecorder às exceções (exclusões) uma vez. O nome da opção muda de um antivírus para outro.</li>
+</ul>
+
+<h3 id="e-thanks">Agradecimentos</h3>
+<p>O DDOCR lê a tela com o <strong>Tesseract OCR</strong>, um motor de reconhecimento de texto de código aberto (licença Apache-2.0) criado na HP e desenvolvido por muitos anos pelo Google e por voluntários. Obrigado ao projeto Tesseract e aos seus colaboradores (<code>github.com/tesseract-ocr/tesseract</code>), à Leptonica, a biblioteca de imagens que o Tesseract usa, à Biblioteca da Universidade de Mannheim (UB Mannheim), que prepara o Tesseract para Windows, e ao NumPy. As licenças do Tesseract e do NumPy estão em <code>ddocr\licenses</code>.</p>
+
+<!-- ===================================================================== PARTE 5 -->
+<h2 class="part" id="part5" data-tab="TL;DR" data-heading="Zere em 30 segundos">Parte 5 — TL;DR</h2>
+<div class="tldr">
+  <ul>
+    <li>Abrir: dois cliques em <code>DDMRecorder.exe</code>.</li>
+    <li>Gravar: <kbd>Ctrl</kbd>+<kbd>R</kbd> → faça o que quiser → <kbd>Ctrl</kbd>+<kbd>E</kbd> para salvar (<kbd>Ctrl</kbd>+<kbd>J</kbd> para jogar fora).</li>
+    <li>Reproduzir: aperte a tecla F da macro (<kbd>F1</kbd>–<kbd>F12</kbd>), ou selecione e clique em <span class="ui">Reproduzir selecionada</span>.</li>
+    <li>Parar: <kbd>Ctrl</kbd>+<kbd>K</kbd>. Não mexa no mouse enquanto uma macro toca.</li>
+    <li>Repetir: ponha um número em <span class="ui">Executar</span> (0 = sem parar).</li>
+    <li>Editar: dois cliques numa célula da lista de passos; <kbd>Ctrl</kbd>+<kbd>Z</kbd> desfaz. Tudo salva sozinho.</li>
+    <li>Reagir à tela: <span class="ui">Inserir</span> &gt; Se / Enquanto / Quando + uma condição: imagem (<kbd>Ctrl</kbd>+<kbd>R</kbd> pega o pixel embaixo do mouse), texto na tela (OCR) ou variável.</li>
+    <li>Esperar algo: o <span class="ui">Quando</span> checa a cada N ms, até um limite de tempo, e entra assim que a condição fica verdadeira.</li>
+    <li>Texto do jogo lido errado? <span class="ui">Testar agora</span> &gt; <span class="ui">Leu errado? Ensinar</span>: o DDOCR aprende o texto daquele jogo num perfil.</li>
+    <li>Corações ou barra de vida: <span class="ui">Variável: ler da tela</span> &gt; <span class="ui">Ler</span>: Ícones ou Barra.</li>
+    <li>Jogos: deixe o <span class="ui">Mouse</span> em Automático; troque para Relativo se a câmera não se mexer.</li>
+    <li>Mudar teclas, sons, idioma, claro/escuro, modo para daltonismo: <span class="ui">Opções</span>.</li>
+    <li>Macros excluídas vão para <code>macros\trash</code> e podem ser importadas de volta.</li>
+  </ul>
+</div>
+<p class="back"><a href="#part1">↑ Voltar ao começo</a></p>
+<footer class="rights">© 2026 David — Software livre sob a Licença Pública Geral GNU v3.0 (GPL-3.0), sem garantia. Você pode usar, compartilhar e modificar nos termos da licença (o arquivo <code>LICENSE.txt</code>).</footer>
+
+</main>
+</div>
+</body>
+</html>

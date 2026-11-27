@@ -1,0 +1,33 @@
+# Vira o .gitignore do repositório (o montar_repo.py copia). Segurança extra: mesmo que algo caia na
+# pasta do repositório por engano, o git ignora.
+
+# dados pessoais de quem usa o app
+macros/
+config.json
+errors.log
+erros.log
+ddocr/profiles/
+*.moving
+
+# gerados pelo build (vão no GitHub Releases, não no código)
+exe/
+pacotes_github/
+Github/release/
+build/
+dist/
+*.spec
+ddocr/tesseract/
+ddocr/python/
+ddocr/licenses/
+ddocr_packages.json
+
+# Python
+__pycache__/
+*.pyc
+
+# nunca
+safe/
+backup/
+avaliar/
+old/
+PENDENCIAS.txt
