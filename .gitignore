@@ -40,3 +40,7 @@ code/backup/
 avaliar/
 old/
 PENDENCIAS.txt
+
+# Rust: build e ferramentas locais
+rust/target/
+rust/.tools/

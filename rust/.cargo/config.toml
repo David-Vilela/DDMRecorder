@@ -1,0 +1,13 @@
+# The GNU Rust toolchain on this PC has no MinGW and no Visual Studio. Two settings make it work:
+# - dlltool: LLVM's ar acts as dlltool when its file is named "...dlltool". setup_tools.ps1 copies
+#   it from the rustup llvm-tools component into .tools and writes its full path below (run it
+#   once per PC, and again if the folder moves).
+# - linker: rust-lld (ships with Rust) instead of the bundled GNU ld, which builds a broken import
+#   table when it mixes LLVM-made import libraries with the MinGW ones (the program crashed).
+[target.x86_64-pc-windows-gnu]
+rustflags = [
+  "-C", "dlltool=RUN-setup_tools.ps1-FIRST",
+  "-C", "linker=rust-lld",
+  "-C", "linker-flavor=ld.lld",
+  "-C", "link-self-contained=yes",
+]
