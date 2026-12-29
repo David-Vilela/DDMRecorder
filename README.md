@@ -5,7 +5,7 @@
 DDMRecorder is a macro recorder for Windows, made for games and repetitive PC tasks. Record what you do,
 edit the steps, and play it back with a hotkey: once, several times or nonstop.
 
-![The main window](docs/img/en-light/main-window.png)
+![The main window](docs/img/en-dark/main-window.png)
 
 ## Features
 
