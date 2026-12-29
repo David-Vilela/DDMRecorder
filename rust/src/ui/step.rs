@@ -304,8 +304,7 @@ impl StepDialog {
         let title = if self.insert { tr("Inserir passo") } else { tr("Editar passo") };
         let types: Vec<(&'static str, String)> = self.types.iter().map(|t| (*t, type_label(t))).collect();
         let mut key_focus = false;
-        let ((), ok, cancel) = modal(ctx, &p, "step", &title, Some("OK"), |ui| {
-            ui.set_min_width(620.0);
+        let ((), ok, cancel) = modal(ctx, &p, "step", &title, 720.0, Some("OK"), |ui| {
             egui::Grid::new("step_top").num_columns(2).spacing([10.0, 6.0]).show(ui, |ui| {
                 ui.label(tr("Tipo:"));
                 let before = self.t;

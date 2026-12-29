@@ -19,9 +19,9 @@ use super::options::OptionsDialog;
 use super::step::StepDialog;
 use super::timer::{TimerWindow, VarsWindow};
 use super::tutorial::TutorialWindow;
-use super::{APP_NAME, APP_VERSION, Done, Pal, Shared, band, chip, modal, muted, primary_button};
+use super::{APP_NAME, APP_VERSION, Done, Pal, Shared, band, buttons, chip, dialog, modal, muted, primary_button};
 use crate::config::{Config, is_folder};
-use crate::hooks::{Mode, Msg, Outbox, current_mods};
+use crate::hooks::{Mode, Msg, Outbox};
 use crate::hotkeys::{Action, EXT_VKS, VK_F1};
 use crate::i18n::{tr, trf};
 use crate::library::{Entry, Library, TRASH_REMIND_COUNT, TRASH_REMIND_DAYS, TRASH_SNOOZE_DAYS, to_recycle_bin, trash_items};
@@ -429,26 +429,23 @@ pub enum FolderChoice {
 impl FolderDeleteDialog {
     pub fn show(&mut self, ctx: &egui::Context, p: &Pal) -> Done<FolderChoice> {
         let mut res = Done::Open;
-        let m = egui::Modal::new(egui::Id::unique("folder_delete")).frame(egui::Frame::new().fill(p.bg).stroke(Stroke::new(1.0, p.line)).inner_margin(14)).show(ctx, |ui| {
-            ui.set_max_width(560.0);
+        let ((), closed) = dialog(ctx, p, "folder_delete", APP_NAME, 560.0, |ui| {
             ui.label(format!("{}{}", self.question, tr("\n\nAs macros de dentro NÃO são apagadas: ficam na biblioteca, fora de pasta.")));
-            ui.add_space(12.0);
-            ui.horizontal(|ui| {
+            buttons(ui, |ui| {
+                if ui.button(tr("Não")).clicked() {
+                    res = Done::Cancel;
+                }
+                if ui.button(tr("Sim")).clicked() || ui.input(|i| i.key_pressed(Key::Enter)) {
+                    res = Done::Ok(FolderChoice::Keep);
+                }
+                ui.add_space(24.0);
                 let danger = trf("Apagar macros dentro da pasta ({n_inside})", &[("n_inside", &self.n_inside.to_string())]);
                 if ui.add_enabled(self.n_inside > 0, egui::Button::new(danger)).clicked() {
                     res = Done::Ok(FolderChoice::All);
                 }
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.button(tr("Não")).clicked() {
-                        res = Done::Cancel;
-                    }
-                    if ui.button(tr("Sim")).clicked() || ui.input(|i| i.key_pressed(Key::Enter)) {
-                        res = Done::Ok(FolderChoice::Keep);
-                    }
-                });
             });
         });
-        if m.should_close() && matches!(res, Done::Open) {
+        if closed && matches!(res, Done::Open) {
             res = Done::Cancel;
         }
         res
@@ -479,7 +476,7 @@ impl AdjustDialog {
 
     /// (operation, value, only the selected steps, include mouse moves).
     pub fn show(&mut self, ctx: &egui::Context, p: &Pal) -> Done<(AdjOp, i64, bool, bool)> {
-        let ((), ok, cancel) = modal(ctx, p, "adjust", &tr("Ajustar esperas"), Some(&tr("Aplicar")), |ui| {
+        let ((), ok, cancel) = modal(ctx, p, "adjust", &tr("Ajustar esperas"), 520.0, Some(&tr("Aplicar")), |ui| {
             ui.label(tr("O que fazer com a espera (ms) dos passos:"));
             ui.radio_value(&mut self.op, AdjOp::Pct, tr("Mudar para uma % do valor atual (50 = metade do tempo, 200 = o dobro)"));
             ui.radio_value(&mut self.op, AdjOp::Set, tr("Definir todas para o mesmo valor (ms)"));
@@ -538,8 +535,7 @@ pub enum TrashDone {
 impl TrashDialog {
     pub fn show(&mut self, ctx: &egui::Context, p: &Pal) -> TrashDone {
         let mut out = TrashDone::Open;
-        let ((), _, cancel) = modal(ctx, p, "trash", &tr("Macros excluídas"), None, |ui| {
-            ui.set_max_width(480.0);
+        let ((), _, cancel) = modal(ctx, p, "trash", &tr("Macros excluídas"), 510.0, None, |ui| {
             ui.label(trf(
                 "A pasta macros\\trash tem {n} macro(s) excluída(s); a mais antiga foi excluída há {d} dia(s). Elas só servem para recuperar uma macro apagada por engano.",
                 &[("n", &self.count.to_string()), ("d", &self.days.to_string())],
@@ -552,8 +548,7 @@ impl TrashDialog {
                 ui.add_space(10.0);
                 chip(ui, p.bad_bg, p.bad_ink, &self.status);
             }
-            ui.add_space(12.0);
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            buttons(ui, |ui| {
                 if ui.button(tr("Agora não")).clicked() {
                     out = TrashDone::Closed(None, self.never);
                 }
@@ -741,7 +736,6 @@ pub struct App {
     vars_win: Option<VarsWindow>,
     tutorial: Option<TutorialWindow>,
     trash_at: Option<Instant>,
-    rec_key_down: bool,
     close_ok: bool,
     started: bool,
     focus_name: bool,
@@ -814,7 +808,6 @@ impl App {
             vars_win: None,
             tutorial: None,
             trash_at: Some(Instant::now() + Duration::from_millis(1500)),
-            rec_key_down: false,
             close_ok: false,
             started: false,
             focus_name: false,
@@ -992,6 +985,9 @@ impl App {
         while let Ok(msg) = self.rx.try_recv() {
             match msg {
                 Msg::RecStarted => self.on_rec_started(),
+                // outside text fields
+                Msg::RecordKey if !ctx.egui_wants_keyboard_input() => self.start_recording(ctx, false),
+                Msg::RecordKey => {}
                 Msg::RecSave(rec) => self.save_recording(ctx, &rec, false),
                 Msg::RecDiscard => self.discard_recording(ctx),
                 Msg::PlaySlot(n) => {
@@ -2905,15 +2901,6 @@ impl App {
         if self.dialog.is_some() || self.ddocr.is_some() || !self.sh.alerts.is_empty() {
             return;
         }
-        // the record hotkey with the app's window in front (outside text fields)
-        let hk = self.cfg.hotkeys.get(Action::Record);
-        // SAFETY: plain call.
-        let down = unsafe { windows_sys::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState(i32::from(hk.vk)) } as u16 & 0x8000 != 0;
-        let focused = ctx.input(|i| i.viewport().focused.unwrap_or(false));
-        if down && !self.rec_key_down && focused && !ctx.egui_wants_keyboard_input() && self.mode() == Mode::Idle && current_mods() == hk.mods {
-            self.start_recording(ctx, false);
-        }
-        self.rec_key_down = down;
         if self.key_edit.is_some() || self.inline.is_some() || self.renaming.is_some() {
             return;
         }
@@ -3107,16 +3094,6 @@ impl App {
             ui.set_width(ui.available_width());
             ui.add(egui::Label::new(RichText::new(&self.status.0).color(fg).size(15.0).family(egui::FontFamily::Name("bahn".into()))).truncate());
         });
-        let prefix = match self.status.1 {
-            StatusKind::Rec => tr("● GRAVANDO — "),
-            StatusKind::Play => tr("▶ REPRODUZINDO — "),
-            _ => String::new(),
-        };
-        let title = prefix + APP_NAME;
-        if title != self.title {
-            ui.ctx().send_viewport_cmd(egui::ViewportCommand::Title(title.clone()));
-            self.title = title;
-        }
     }
 
     fn slots_panel(&mut self, ui: &mut egui::Ui) {
@@ -3560,7 +3537,7 @@ impl App {
         ui.add_space(4.0);
         let hint = tr("Dica: duplo clique em \"Espera\", \"X\", \"Y\" ou \"Detalhe\" muda o valor direto. Duplo clique em \"Grupo(s)\" marca o início e depois o fim de um grupo (Ctrl+G agrupa a seleção). Se/Enquanto/Repetir/Ir para: Inserir. Ctrl+F acha um passo.");
         let hint_h = ui.fonts_mut(|f| f.layout(hint.clone(), egui::FontId::proportional(14.0), p.muted, ui.available_width()).size().y);
-        let table_h = (ui.available_height() - 36.0 - hint_h - 12.0).max(120.0);
+        let table_h = (ui.available_height() - 36.0 - 27.0 - hint_h - 12.0).max(120.0);
         self.steps_table(ui, p, table_h);
         ui.add_space(6.0);
         self.step_buttons(ui);
@@ -3981,28 +3958,23 @@ impl App {
         let p = self.p();
         let Some((text, err)) = self.sh.alerts.first().cloned() else { return };
         let mut close = false;
-        let m = egui::Modal::new(egui::Id::unique("alert")).frame(egui::Frame::new().fill(p.bg).stroke(Stroke::new(1.0, p.line))).show(ctx, |ui| {
-            ui.set_max_width(620.0);
-            band(ui, &p, APP_NAME);
-            egui::Frame::new().inner_margin(14).show(ui, |ui| {
-                egui::ScrollArea::vertical().max_height(ctx.content_rect().height() - 160.0).show(ui, |ui| {
-                    ui.label(RichText::new(&text).color(if err { p.bad_ink } else { p.ink }));
-                });
-                ui.add_space(10.0);
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let b = ui.add(egui::Button::new("OK").min_size(vec2(80.0, 26.0)));
-                    if b.clicked() || ui.input(|i| i.key_pressed(Key::Enter)) {
-                        close = true;
-                    }
-                });
+        let ((), closed) = dialog(ctx, &p, "alert", APP_NAME, 640.0, |ui| {
+            egui::ScrollArea::vertical().max_height(ctx.content_rect().height() - 160.0).show(ui, |ui| {
+                ui.label(RichText::new(&text).color(if err { p.bad_ink } else { p.ink }));
+            });
+            buttons(ui, |ui| {
+                let b = ui.add(egui::Button::new("OK").min_size(vec2(80.0, 26.0)));
+                if b.clicked() || ui.input(|i| i.key_pressed(Key::Enter)) {
+                    close = true;
+                }
             });
         });
-        if close || m.should_close() {
+        if close || closed {
             self.sh.alerts.remove(0);
         }
     }
 
-    fn first_frame(&mut self, ctx: &egui::Context, frame: &eframe::Frame) {
+    fn first_frame(&mut self, frame: &eframe::Frame) {
         use raw_window_handle::{HasWindowHandle, RawWindowHandle};
         if self.started {
             return;
@@ -4013,15 +3985,14 @@ impl App {
                 super::window_icon_and_titlebar(self.sh.hwnd, self.sh.pal.dark);
                 self.started = true;
             }
-        let _ = ctx;
     }
 }
 
 impl eframe::App for App {
-    fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
-        let ctx = ui.ctx().clone();
-        self.first_frame(&ctx, frame);
-        self.main_rect = ctx.input(|i| i.viewport().outer_rect);
+    /// Runs before every `ui` and also while the window is minimized (`ui` doesn't): the hotkeys must
+    /// work there, e.g. "Save" after recording with the button, which minimizes the window.
+    fn logic(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
+        self.first_frame(frame);
         // closing: a recording in progress asks first
         if ctx.input(|i| i.viewport().close_requested()) && !self.close_ok {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
@@ -4030,14 +4001,38 @@ impl eframe::App for App {
                     let q = tr("Há uma gravação em andamento. Fechar e descartar?");
                     self.dialog = Some(Dialog::Confirm { dlg: Confirm::new("close_rec", APP_NAME, q), then: Then::CloseRecording });
                 }
+                self.minimized_by_us = true; // the question must be seen
+                self.restore_window(ctx);
             } else {
                 self.dialog = None;
-                self.shutdown(&ctx);
+                self.shutdown(ctx);
                 self.close_ok = true;
                 ctx.send_viewport_cmd(egui::ViewportCommand::Close);
             }
         }
-        self.poll(&ctx);
+        self.poll(ctx);
+        let prefix = match self.status.1 {
+            StatusKind::Rec => tr("● GRAVANDO — "),
+            StatusKind::Play => tr("▶ REPRODUZINDO — "),
+            _ => String::new(),
+        };
+        let title = prefix + APP_NAME;
+        if title != self.title {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Title(title.clone()));
+            self.title = title;
+        }
+        // Minimized with something of ours still running on screen or counting (timers, "Print em 3 s"):
+        // those live in `ui`, so ask for it a few times per second.
+        let hidden = ctx.input(|i| i.viewport().visible()) == Some(false);
+        if hidden && (self.dialog.is_some() || self.vars_win.is_some() || self.timers.iter().any(Option::is_some)) {
+            ctx.send_viewport_cmd(egui::ViewportCommand::RequestPaintWhileHidden);
+            ctx.request_repaint_after(Duration::from_millis(100));
+        }
+    }
+
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let ctx = ui.ctx().clone();
+        self.main_rect = ctx.input(|i| i.viewport().outer_rect);
         if self.trash_at.is_some_and(|t| Instant::now() >= t) {
             self.trash_at = None;
             self.check_trash();

@@ -210,13 +210,13 @@ impl ImageCondDialog {
             (res, if let CondDetail::Pixels(h) = det { h } else { Vec::new() })
         };
         let save_label = trf("Salvar ({sk})", &[("sk", &sk)]);
-        let ((), ok, cancel) = modal(ctx, &p, "image_cond", &tr("Comparar imagem (cor de pixels na tela)"), Some(&save_label), |ui| {
+        let ((), ok, cancel) = modal(ctx, &p, "image_cond", &tr("Comparar imagem (cor de pixels na tela)"), 660.0, Some(&save_label), |ui| {
             ui.label(trf("Ponha o mouse em cima do ponto (no jogo ou programa) e aperte {rk}: o app guarda a posição\ne a cor daquele pixel. Pode adicionar vários. A condição é checada na hora em que o passo roda.", &[("rk", &rk)]));
             ui.add_space(6.0);
-            egui::Frame::new().stroke(Stroke::new(1.0, p.line)).fill(p.panel).show(ui, |ui| {
-                ui.set_min_height(150.0);
+            egui::Frame::new().stroke(Stroke::new(1.0, p.line)).fill(p.panel).inner_margin(egui::Margin::symmetric(10, 6)).show(ui, |ui| {
+                ui.set_min_size(vec2(ui.available_width(), 140.0));
                 egui::ScrollArea::vertical().max_height(170.0).show(ui, |ui| {
-                    egui::Grid::new("px_grid").num_columns(5).striped(false).min_col_width(50.0).show(ui, |ui| {
+                    egui::Grid::new("px_grid").num_columns(5).striped(false).min_col_width(60.0).spacing([18.0, 4.0]).show(ui, |ui| {
                         for h in ["#", "X", "Y", &tr("Cor guardada"), &tr("Agora na tela")] {
                             ui.label(RichText::new(h).strong().color(p.head_ink));
                         }
@@ -369,7 +369,7 @@ impl VarCondDialog {
 
     pub fn show(&mut self, ctx: &egui::Context, sh: &mut Shared) -> Done<Cond> {
         let p = sh.pal.clone();
-        let ((), ok, cancel) = modal(ctx, &p, "var_cond", &tr("Condição de variável"), Some("OK"), |ui| {
+        let ((), ok, cancel) = modal(ctx, &p, "var_cond", &tr("Condição de variável"), 460.0, Some("OK"), |ui| {
             egui::Grid::new("var_cond_g").num_columns(2).show(ui, |ui| {
                 ui.label(tr("Variável:"));
                 name_combo(ui, "vc_name", &mut self.name, &self.names);
@@ -383,7 +383,6 @@ impl VarCondDialog {
                 ui.end_row();
             });
             ui.add_space(8.0);
-            ui.set_max_width(440.0);
             muted(ui, &p, &tr("Valor numérico: compara como número (de um texto lido da tela, usa o primeiro número). Texto: = e ≠ não diferenciam maiúsculas nem acentos; \"contém\" procura o valor dentro da variável. Variável que ainda não recebeu valor vale \"\" (vazio)."));
         });
         if ok {

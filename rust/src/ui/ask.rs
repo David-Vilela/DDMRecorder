@@ -2,7 +2,7 @@
 
 use eframe::egui;
 
-use super::{Done, Pal, modal};
+use super::{Done, Pal, buttons, dialog, modal};
 use crate::i18n::tr;
 
 /// Yes / No question.
@@ -19,13 +19,9 @@ impl Confirm {
 
     pub fn show(&mut self, ctx: &egui::Context, p: &Pal) -> Done<()> {
         let mut res = Done::Open;
-        let m = egui::Modal::new(egui::Id::unique(&self.id)).show(ctx, |ui| {
-            ui.set_max_width(460.0);
-            ui.label(&self.title);
-            ui.add_space(4.0);
+        let ((), closed) = dialog(ctx, p, &self.id, &self.title, 480.0, |ui| {
             ui.label(egui::RichText::new(&self.text).color(p.ink));
-            ui.add_space(12.0);
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            buttons(ui, |ui| {
                 if ui.button(tr("Não")).clicked() {
                     res = Done::Cancel;
                 }
@@ -35,7 +31,7 @@ impl Confirm {
                 }
             });
         });
-        if m.should_close() {
+        if closed {
             res = Done::Cancel;
         }
         res
@@ -58,7 +54,7 @@ impl AskText {
 
     pub fn show(&mut self, ctx: &egui::Context, p: &Pal) -> Done<String> {
         let title = self.title.clone();
-        let ((), ok, cancel) = modal(ctx, p, &self.id, &title, Some("OK"), |ui| {
+        let ((), ok, cancel) = modal(ctx, p, &self.id, &title, 480.0, Some("OK"), |ui| {
             ui.label(&self.prompt);
             let r = ui.add(egui::TextEdit::singleline(&mut self.value).desired_width(260.0));
             if !self.focused {

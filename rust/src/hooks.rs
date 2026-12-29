@@ -11,7 +11,7 @@ use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::System::Threading::GetCurrentThreadId;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
 use windows_sys::Win32::UI::Input::{
-    GetRawInputData, RAWINPUT, RAWINPUTDEVICE, RAWMOUSE, RAWINPUTHEADER, RID_INPUT, RIDEV_INPUTSINK, RIM_TYPEMOUSE,
+    GetRawInputData, RAWINPUT, RAWINPUTDEVICE, RAWMOUSE, RAWINPUTHEADER, RID_INPUT, RIDEV_INPUTSINK, RIDEV_REMOVE, RIM_TYPEMOUSE,
     RegisterRawInputDevices,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
@@ -32,6 +32,8 @@ const MOUSE_MOVE_ABSOLUTE: u16 = 0x01;
 /// What the background threads tell the window.
 pub enum Msg {
     RecStarted,
+    /// The Record hotkey with the app's window in front.
+    RecordKey,
     RecSave(Box<Recording>),
     RecDiscard,
     StopPlay,
@@ -246,7 +248,14 @@ impl InputHooks {
             if hwnd.is_null() {
                 return hwnd;
             }
-            // generic desktop page, mouse
+            // winit registers the keyboard for raw input. While a window of a program that did that is in
+            // front, Windows doesn't call the program's own keyboard hook: no hotkey worked with the app
+            // in front. egui doesn't use raw keys (it reads WM_KEYDOWN), so the registration goes away.
+            let kbd = RAWINPUTDEVICE { usUsagePage: 0x01, usUsage: 0x06, dwFlags: RIDEV_REMOVE, hwndTarget: std::ptr::null_mut() };
+            if RegisterRawInputDevices(&kbd, 1, size_of::<RAWINPUTDEVICE>() as u32) == 0 {
+                log_error("raw input", "keyboard registration not removed");
+            }
+            // generic desktop page, mouse (takes the place of winit's)
             let rid = RAWINPUTDEVICE { usUsagePage: 0x01, usUsage: 0x02, dwFlags: RIDEV_INPUTSINK, hwndTarget: hwnd };
             let ok = RegisterRawInputDevices(&rid, 1, size_of::<RAWINPUTDEVICE>() as u32) != 0;
             self.lock().raw_ok = ok;
@@ -256,7 +265,7 @@ impl InputHooks {
 
     /// True = block the key (it doesn't reach other programs).
     pub fn handle_key(&self, down: bool, vk: u16, scan: u32, flags: u32, mods: Mods) -> bool {
-        if flags & LLKHF_INJECTED != 0 {
+        if flags & LLKHF_INJECTED != 0 && !accept_injected() {
             return false; // keys sent by our own playback
         }
         let ext = flags & LLKHF_EXTENDED != 0;
@@ -341,16 +350,25 @@ impl InputHooks {
                 }
             }
         }
-        if s.paused > 0 || !s.hotkeys_enabled {
+        if s.paused > 0 {
+            return false;
+        }
+        let record = s.hotkeys.get(Action::Record).matches(vk, ext, mods, false);
+        if record && (s.app_in_front)() {
+            // in the app's window the key goes on (it may be typed in a field) and the window decides;
+            // works also with the global hotkeys off
+            if down {
+                s.out.send(Msg::RecordKey);
+            }
+            return false;
+        }
+        if !s.hotkeys_enabled {
             return false;
         }
         if timer_key(s) {
             return true;
         }
-        if s.hotkeys.get(Action::Record).matches(vk, ext, mods, false) {
-            if (s.app_in_front)() {
-                return false; // in the app's window, the window handles it (doesn't get in the way of typing)
-            }
+        if record {
             if down {
                 s.swallowed.insert(vk);
                 let mut rec = Box::new(Recording::new(s.clicks_only, s.min_move_ms));
@@ -402,6 +420,12 @@ impl InputHooks {
                 rec.add_raw(m.lLastX, m.lLastY);
             }
     }
+}
+
+/// Automatic tests press simulated keys. Debug builds only: the released exe always ignores them.
+fn accept_injected() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    cfg!(debug_assertions) && *ON.get_or_init(|| std::env::var_os("DDMR_TEST_INJECTED").is_some())
 }
 
 pub fn current_mods() -> Mods {
@@ -499,10 +523,13 @@ mod tests {
 
     #[test]
     fn paused_and_app_in_front_let_keys_through() {
-        let (h, _rx) = hooks();
+        let (h, rx) = hooks();
         h.lock().app_in_front = || true;
-        assert!(!h.handle_key(true, 0x52, 19, 0, CTRL));
+        assert!(!h.handle_key(true, 0x52, 19, 0, CTRL)); // goes on to the window, which is told about it
+        assert!(matches!(rx.try_recv(), Ok(Msg::RecordKey)));
         h.lock().paused = 1;
+        assert!(!h.handle_key(true, 0x52, 19, 0, CTRL)); // a dialog is open: nothing
+        assert!(rx.try_recv().is_err());
         h.lock().slots_assigned.insert(VK_F1);
         assert!(!h.handle_key(true, VK_F1, 59, 0, NONE));
         let mut s = h.lock();

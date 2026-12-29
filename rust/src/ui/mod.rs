@@ -192,7 +192,10 @@ pub fn install_fonts(ctx: &egui::Context) {
     }
     for (name, file) in [("bahn", "bahnschrift.ttf"), ("segoe_bold", "seguisb.ttf")] {
         if let Ok(bytes) = std::fs::read(dir.join(file)) {
-            fonts.font_data.insert(name.into(), Arc::new(egui::FontData::from_owned(bytes)));
+            // Bahnschrift's capitals sit high in the line: without this the titles look stuck to the top
+            let y_offset_factor = if name == "bahn" { 0.12 } else { 0.0 };
+            let data = egui::FontData::from_owned(bytes).tweak(egui::FontTweak { y_offset_factor, ..Default::default() });
+            fonts.font_data.insert(name.into(), Arc::new(data));
             let fam = egui::FontFamily::Name(name.into());
             let mut list = vec![name.to_string()];
             list.extend(names.iter().cloned());
@@ -248,7 +251,10 @@ pub fn apply_theme(ctx: &egui::Context, p: &Pal) {
     ctx.all_styles_mut(|s| {
         s.spacing.button_padding = egui::vec2(8.0, 4.0);
         s.spacing.item_spacing = egui::vec2(6.0, 5.0);
+        s.spacing.interact_size.y = 25.0; // the height of fields and buttons: the labels beside them stay centred
         s.interaction.tooltip_delay = 0.4;
+        // selectable text takes the click: clicking on the words of a row didn't select the row
+        s.interaction.selectable_labels = false;
     });
 }
 
@@ -393,9 +399,13 @@ pub fn restore_app_windows(hidden: &[isize]) {
 
 // ------------------------------------------------------------------ small widgets
 
+fn band_text(p: &Pal, title: &str) -> RichText {
+    RichText::new(title.trim().to_uppercase()).color(p.on_primary).size(14.5).family(egui::FontFamily::Name("bahn".into()))
+}
+
 /// Card band: #2E529E with the title in condensed capitals.
 pub fn band(ui: &mut egui::Ui, p: &Pal, title: &str) {
-    let text = RichText::new(title.trim().to_uppercase()).color(p.on_primary).size(14.5).family(egui::FontFamily::Name("bahn".into()));
+    let text = band_text(p, title);
     egui::Frame::new().fill(p.primary).inner_margin(egui::Margin::symmetric(10, 4)).show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.label(text);
@@ -452,35 +462,49 @@ pub fn combo<T: PartialEq + Clone>(ui: &mut egui::Ui, id: &str, value: &mut T, i
     changed
 }
 
-/// The modal frame of a dialog: blue band with the title, content, and the "OK/Cancel" row.
-/// Returns (ok pressed, cancel pressed or Esc).
-pub fn modal<R>(ctx: &egui::Context, p: &Pal, id: &str, title: &str, ok: Option<&str>, add: impl FnOnce(&mut egui::Ui) -> R) -> (R, bool, bool) {
-    let mut res = None;
-    let (mut ok_hit, mut cancel_hit) = (false, false);
+/// The window of every dialog: blue band with the title and the content below. As wide as the content
+/// asks (at most `max_w`; long texts wrap there). Returns (result, Esc or click outside).
+pub fn dialog<R>(ctx: &egui::Context, p: &Pal, id: &str, title: &str, max_w: f32, add: impl FnOnce(&mut egui::Ui) -> R) -> (R, bool) {
+    let max_w = max_w.min(ctx.content_rect().width() - 40.0);
     let m = egui::Modal::new(egui::Id::unique(id)).frame(egui::Frame::new().fill(p.bg).stroke(Stroke::new(1.0, p.line))).show(ctx, |ui| {
-        ui.set_max_width(ctx.content_rect().width() - 40.0);
-        band(ui, p, title);
-        egui::Frame::new().inner_margin(14).show(ui, |ui| {
-            egui::ScrollArea::vertical().max_height(ctx.content_rect().height() - 140.0).show(ui, |ui| {
-                res = Some(add(ui));
-            });
-            if let Some(ok) = ok {
-                ui.add_space(10.0);
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.button(tr("Cancelar")).clicked() {
-                        cancel_hit = true;
-                    }
-                    if ui.button(ok).clicked() {
-                        ok_hit = true;
-                    }
-                });
-            }
+        ui.set_max_width(max_w);
+        ui.spacing_mut().item_spacing.y = 0.0;
+        let bar = ui.painter().add(egui::Shape::Noop); // painted at the end, when the width is known
+        let head = egui::Frame::new().inner_margin(egui::Margin::symmetric(14, 6)).show(ui, |ui| ui.label(band_text(p, title))).response.rect;
+        let r = egui::Frame::new().inner_margin(14).show(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = ctx.global_style().spacing.item_spacing.y;
+            add(ui)
         });
+        let rect = egui::Rect::from_min_max(head.min, egui::pos2(ui.min_rect().right(), head.bottom()));
+        ui.painter().set(bar, egui::Shape::rect_filled(rect, 0.0, p.primary));
+        r.inner
     });
-    if m.should_close() {
-        cancel_hit = true;
-    }
-    (res.expect("modal content"), ok_hit, cancel_hit)
+    let closed = m.should_close();
+    (m.inner, closed)
+}
+
+/// The last row of a dialog: buttons on the right (first one = rightmost), as wide as what is above.
+pub fn buttons(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui)) {
+    ui.add_space(12.0);
+    let size = egui::vec2(ui.min_rect().width().max(220.0), ui.spacing().interact_size.y);
+    ui.allocate_ui_with_layout(size, egui::Layout::right_to_left(egui::Align::Center), add);
+}
+
+/// A dialog with scrolling content and, with `ok`, the "OK/Cancel" row.
+/// Returns (result, ok pressed, cancel pressed or Esc).
+pub fn modal<R>(ctx: &egui::Context, p: &Pal, id: &str, title: &str, max_w: f32, ok: Option<&str>, add: impl FnOnce(&mut egui::Ui) -> R) -> (R, bool, bool) {
+    let (mut ok_hit, mut cancel_hit) = (false, false);
+    let (res, closed) = dialog(ctx, p, id, title, max_w, |ui| {
+        let r = egui::ScrollArea::vertical().max_height(ctx.content_rect().height() - 140.0).show(ui, add).inner;
+        if let Some(ok) = ok {
+            buttons(ui, |ui| {
+                cancel_hit = ui.button(tr("Cancelar")).clicked();
+                ok_hit = ui.button(ok).clicked();
+            });
+        }
+        r
+    });
+    (res, ok_hit, cancel_hit || closed)
 }
 
 /// BGRA -> texture (cached by the caller).
@@ -562,23 +586,38 @@ pub fn bring_existing_window() -> bool {
     true
 }
 
+/// The icon for the other windows (timers, tutorial, print): the 64 px picture of icon/ddmr.ico.
+pub fn window_icon() -> Arc<egui::IconData> {
+    static ICON: std::sync::OnceLock<Arc<egui::IconData>> = std::sync::OnceLock::new();
+    Arc::clone(ICON.get_or_init(|| {
+        let ico = include_bytes!("../../../icon/ddmr.ico");
+        let u32_at = |a: usize| u32::from_le_bytes([ico[a], ico[a + 1], ico[a + 2], ico[a + 3]]) as usize;
+        let n = usize::from(ico[4]);
+        let entry = (0..n).map(|i| 6 + 16 * i).find(|&e| ico[e] == 64);
+        let img = entry.and_then(|e| {
+            let mut r = png::Decoder::new(std::io::Cursor::new(&ico[u32_at(e + 12)..][..u32_at(e + 8)])).read_info().ok()?;
+            let mut rgba = vec![0; r.output_buffer_size()?];
+            let i = r.next_frame(&mut rgba).ok()?;
+            (i.color_type == png::ColorType::Rgba).then_some(egui::IconData { rgba, width: i.width, height: i.height })
+        });
+        Arc::new(img.unwrap_or_default())
+    }))
+}
+
 /// The icon of icon\ddmr.ico in the title bar and taskbar, and the dark title bar with the dark theme.
 pub fn window_icon_and_titlebar(hwnd: isize, dark: bool) {
     use windows_sys::Win32::Graphics::Dwm::DwmSetWindowAttribute;
+    use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        GetSystemMetrics, ICON_BIG, ICON_SMALL, IMAGE_ICON, LR_LOADFROMFILE, LoadImageW, SM_CXICON, SM_CXSMICON, SendMessageW, WM_SETICON,
+        GetSystemMetrics, ICON_BIG, ICON_SMALL, IMAGE_ICON, LR_DEFAULTCOLOR, LoadImageW, SM_CXICON, SM_CXSMICON, SendMessageW, WM_SETICON,
     };
-    let path = crate::paths::base_dir().join("icon").join("ddmr.ico");
-    if path.exists() {
-        let w = crate::win::wide(&path.to_string_lossy());
-        for (which, metric) in [(ICON_BIG, SM_CXICON), (ICON_SMALL, SM_CXSMICON)] {
-            // SAFETY: valid path; the icon handle is kept by the window.
-            unsafe {
-                let size = GetSystemMetrics(metric);
-                let icon = LoadImageW(std::ptr::null_mut(), w.as_ptr(), IMAGE_ICON, size, size, LR_LOADFROMFILE);
-                if !icon.is_null() {
-                    SendMessageW(hwnd as _, WM_SETICON, which as usize, icon as isize);
-                }
+    for (which, metric) in [(ICON_BIG, SM_CXICON), (ICON_SMALL, SM_CXSMICON)] {
+        // SAFETY: icon 1 of our own .exe (build.rs), at the exact size; the window keeps the handle.
+        unsafe {
+            let size = GetSystemMetrics(metric);
+            let icon = LoadImageW(GetModuleHandleW(std::ptr::null()), 1 as _, IMAGE_ICON, size, size, LR_DEFAULTCOLOR);
+            if !icon.is_null() {
+                SendMessageW(hwnd as _, WM_SETICON, which as usize, icon as isize);
             }
         }
     }
@@ -591,5 +630,46 @@ pub fn window_icon_and_titlebar(hwnd: isize, dark: bool) {
                 break;
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Dialogs are as wide as their content (they once filled the screen).
+    #[test]
+    fn dialog_fits_its_content() {
+        let ctx = egui::Context::default();
+        let p = Pal::new(true, false);
+        install_fonts(&ctx);
+        apply_theme(&ctx, &p);
+        let mut rect = egui::Rect::NOTHING;
+        for _ in 0..3 {
+            let screen_rect = Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1600.0, 900.0)));
+            let mut out = ctx.run_ui(egui::RawInput { screen_rect, ..Default::default() }, |ui| {
+                modal(ui.ctx(), &p, "t", "Title", 700.0, Some("OK"), |ui| {
+                    ui.horizontal(|ui| ui.add(egui::Button::new("x").min_size(egui::vec2(300.0, 25.0))));
+                });
+                rect = ui.ctx().memory(|m| m.area_rect(egui::Id::unique("t"))).unwrap_or(rect);
+            });
+            out.textures_delta.clear(); // nobody paints here
+        }
+        assert!((320.0..345.0).contains(&rect.width()), "{rect:?}");
+        assert!(rect.height() < 140.0, "{rect:?}");
+    }
+
+    /// Selectable text takes the click of the row it is in.
+    #[test]
+    fn row_text_does_not_take_clicks() {
+        let ctx = egui::Context::default();
+        apply_theme(&ctx, &Pal::new(false, false));
+        assert!(!ctx.global_style().interaction.selectable_labels);
+    }
+
+    #[test]
+    fn icon_of_the_other_windows() {
+        let i = window_icon();
+        assert_eq!((i.width, i.height, i.rgba.len()), (64, 64, 64 * 64 * 4));
     }
 }

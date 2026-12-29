@@ -77,6 +77,7 @@ fn viewport(cfg: &Config) -> egui::ViewportBuilder {
     let h = (780.0 * scale).min(wa_h - title_h - 8.0);
     let vp = egui::ViewportBuilder::default()
         .with_title(APP_NAME)
+        .with_icon(Arc::new(egui::IconData::default())) // none of eframe's: window_icon_and_titlebar sets ours
         .with_min_inner_size([(980.0 * scale).min(w) / scale, (560.0 * scale).min(h) / scale]);
     match ui::app::saved_geometry(&cfg.geometry) {
         Some((gw, gh, gx, gy)) => vp

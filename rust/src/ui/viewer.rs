@@ -141,7 +141,7 @@ impl Viewer {
         };
         let ppp = ctx.pixels_per_point();
         let size = vec2(self.cw / ppp + 24.0, self.ch / ppp + 120.0);
-        let builder = egui::ViewportBuilder::default().with_title(title).with_inner_size(size).with_resizable(false).with_always_on_top();
+        let builder = egui::ViewportBuilder::default().with_title(title).with_icon(super::window_icon()).with_inner_size(size).with_resizable(false).with_always_on_top();
         let mut ev = ViewerEvent::None;
         ctx.show_viewport_immediate(self.id, builder, |ctx, _| {
             if ctx.input(|i| i.viewport().close_requested() || i.key_pressed(egui::Key::Escape)) {

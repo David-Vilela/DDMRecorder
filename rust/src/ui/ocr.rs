@@ -375,8 +375,7 @@ impl OcrRegionDialog {
             tr("Ler texto da tela (OCR)")
         };
         let items = profile_items(sh);
-        let ((), ok, cancel) = modal(ctx, &p, "ocr_region", &title, Some("OK"), |ui| {
-            ui.set_max_width(580.0);
+        let ((), ok, cancel) = modal(ctx, &p, "ocr_region", &title, 610.0, Some("OK"), |ui| {
             ui.label(if self.is_cond {
                 tr("Marque a região da tela onde o texto aparece: clique em \"Print em 3 s\", volte para o jogo e, no print, arraste um retângulo em volta do lugar do texto (com uma folga). A condição é verdadeira quando o texto procurado aparece dentro da região.")
             } else {
@@ -546,72 +545,67 @@ impl TeachDialog {
         let tex = self.tex.get_or_insert_with(|| texture(ctx, "teach", &self.grab)).clone();
         let mut ok = false;
         let mut cancel = false;
-        let m = egui::Modal::new(egui::Id::unique("teach")).frame(egui::Frame::new().fill(p.bg).stroke(Stroke::new(1.0, p.line))).show(ctx, |ui| {
-            super::band(ui, &p, &tr("Ensinar o DDOCR"));
-            egui::Frame::new().inner_margin(14).show(ui, |ui| {
-                ui.set_max_width(580.0);
-                ui.label(trf("Escreva o texto certo desta imagem. {m} pula linha (o Enter também põe). Apague o que não é texto (ícones e desenhos do jogo lidos como letras): o DDOCR aprende a ignorar. Se o texto tem uma cor só dele, clique numa letra da imagem para escolher essa cor (ajuda muito em jogo).", &[("m", LINE_MARK)]));
-                ui.add_space(8.0);
-                if let Some((x, y)) = clickable_image(ui, &p, &tex, &self.grab, 560.0, 170.0) {
-                    self.color = Some(rgb_hex(self.grab.rgb_at(x, y)));
+        let ((), closed) = super::dialog(ctx, &p, "teach", &tr("Ensinar o DDOCR"), 608.0, |ui| {
+            ui.label(trf("Escreva o texto certo desta imagem. {m} pula linha (o Enter também põe). Apague o que não é texto (ícones e desenhos do jogo lidos como letras): o DDOCR aprende a ignorar. Se o texto tem uma cor só dele, clique numa letra da imagem para escolher essa cor (ajuda muito em jogo).", &[("m", LINE_MARK)]));
+            ui.add_space(8.0);
+            if let Some((x, y)) = clickable_image(ui, &p, &tex, &self.grab, 560.0, 170.0) {
+                self.color = Some(rgb_hex(self.grab.rgb_at(x, y)));
+            }
+            ui.add_space(6.0);
+            egui::Grid::new("teach_g").num_columns(2).spacing([10.0, 6.0]).show(ui, |ui| {
+                ui.label(tr("O DDOCR leu:"));
+                ui.label(RichText::new(if self.read_marked.is_empty() { tr("(nada)") } else { self.read_marked.clone() }).color(p.ink2));
+                ui.end_row();
+                ui.label(tr("Texto certo:"));
+                let r = ui.add(egui::TextEdit::multiline(&mut self.text).desired_rows(2).desired_width(440.0));
+                if !self.focused {
+                    r.request_focus();
+                    self.focused = true;
                 }
-                ui.add_space(6.0);
-                egui::Grid::new("teach_g").num_columns(2).spacing([10.0, 6.0]).show(ui, |ui| {
-                    ui.label(tr("O DDOCR leu:"));
-                    ui.label(RichText::new(if self.read_marked.is_empty() { tr("(nada)") } else { self.read_marked.clone() }).color(p.ink2));
-                    ui.end_row();
-                    ui.label(tr("Texto certo:"));
-                    let r = ui.add(egui::TextEdit::multiline(&mut self.text).desired_rows(2).desired_width(440.0));
-                    if !self.focused {
-                        r.request_focus();
-                        self.focused = true;
-                    }
-                    if self.text.contains('\n') {
-                        self.text = self.text.replace('\n', &format!(" {LINE_MARK} "));
-                    }
-                    ui.end_row();
-                    ui.label(tr("Texto real:"));
-                    let typed: String = self.typed().split_whitespace().collect::<Vec<_>>().join(" ");
-                    let job = diff_job(&p, &diff_runs(&self.read_marked, &typed));
-                    egui::Frame::new().fill(p.panel).stroke(Stroke::new(1.0, p.line)).inner_margin(6).show(ui, |ui| {
-                        ui.set_width(428.0);
-                        ui.label(job);
-                    });
-                    ui.end_row();
-                    ui.label("");
-                    muted(ui, &p, &tr("riscado = apagado (o DDOCR aprende que não é texto); verde = corrigido"));
-                    ui.end_row();
-                    ui.label(tr("Perfil do jogo:"));
-                    super::cond::name_combo(ui, "teach_prof", &mut self.profile, &self.names);
-                    ui.end_row();
-                    ui.label(tr("Cor do texto:"));
-                    ui.horizontal(|ui| {
-                        swatch(ui, &p, self.color.as_deref());
-                        ui.label(self.color.clone().unwrap_or_else(|| tr("nenhuma (o DDOCR procura sozinho)")));
-                        if ui.button(tr("Limpar cor")).clicked() {
-                            self.color = None;
-                        }
-                    });
-                    ui.end_row();
+                if self.text.contains('\n') {
+                    self.text = self.text.replace('\n', &format!(" {LINE_MARK} "));
+                }
+                ui.end_row();
+                ui.label(tr("Texto real:"));
+                let typed: String = self.typed().split_whitespace().collect::<Vec<_>>().join(" ");
+                let job = diff_job(&p, &diff_runs(&self.read_marked, &typed));
+                egui::Frame::new().fill(p.panel).stroke(Stroke::new(1.0, p.line)).inner_margin(6).show(ui, |ui| {
+                    ui.set_width(428.0);
+                    ui.label(job);
                 });
-                ui.add_space(8.0);
-                self.status.show(ui, &p);
-                ui.add_space(10.0);
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if self.done.is_none() && ui.button(tr("Cancelar")).clicked() {
-                        cancel = true;
-                    }
-                    let label = if self.done.is_some() { tr("Fechar") } else { tr("Ensinar e treinar") };
-                    if ui.add_enabled(self.training.is_none(), egui::Button::new(label)).clicked() {
-                        ok = true;
+                ui.end_row();
+                ui.label("");
+                muted(ui, &p, &tr("riscado = apagado (o DDOCR aprende que não é texto); verde = corrigido"));
+                ui.end_row();
+                ui.label(tr("Perfil do jogo:"));
+                super::cond::name_combo(ui, "teach_prof", &mut self.profile, &self.names);
+                ui.end_row();
+                ui.label(tr("Cor do texto:"));
+                ui.horizontal(|ui| {
+                    swatch(ui, &p, self.color.as_deref());
+                    ui.label(self.color.clone().unwrap_or_else(|| tr("nenhuma (o DDOCR procura sozinho)")));
+                    if ui.button(tr("Limpar cor")).clicked() {
+                        self.color = None;
                     }
                 });
+                ui.end_row();
+            });
+            ui.add_space(8.0);
+            self.status.show(ui, &p);
+            super::buttons(ui, |ui| {
+                if self.done.is_none() && ui.button(tr("Cancelar")).clicked() {
+                    cancel = true;
+                }
+                let label = if self.done.is_some() { tr("Fechar") } else { tr("Ensinar e treinar") };
+                if ui.add_enabled(self.training.is_none(), egui::Button::new(label)).clicked() {
+                    ok = true;
+                }
             });
         });
         if ctx.input(|i| i.modifiers.ctrl && i.key_pressed(egui::Key::Enter)) {
             ok = true;
         }
-        if m.should_close() {
+        if closed {
             cancel = true;
         }
         if cancel {
@@ -734,77 +728,72 @@ impl PickDialog {
         let p = sh.pal.clone();
         let mut ok = false;
         let mut cancel = false;
-        let m = egui::Modal::new(egui::Id::unique("pick")).frame(egui::Frame::new().fill(p.bg).stroke(Stroke::new(1.0, p.line))).show(ctx, |ui| {
-            super::band(ui, &p, &tr("Escolher a parte do texto"));
-            egui::Frame::new().inner_margin(14).show(ui, |ui| {
-                ui.set_max_width(600.0);
-                ui.label(trf("Marque o que vai para a variável: {a} antes e {b} depois da parte que você quer (ou selecione a parte com o mouse e clique em \"Marcar a seleção\"). As palavras ao lado da parte viram o guia, então o valor pode mudar no jogo (ex.: Gold: 350 e depois Gold: 1200). {m} é onde pula linha.", &[("a", PICK_OPEN), ("b", PICK_CLOSE), ("m", LINE_MARK)]));
-                ui.add_space(8.0);
-                egui::Grid::new("pick_g").num_columns(2).spacing([10.0, 6.0]).show(ui, |ui| {
-                    ui.label(tr("Texto lido:"));
-                    let t = to_marked(&self.read);
-                    ui.label(RichText::new(if t.is_empty() { tr("(nada)") } else { t }).color(p.ink2));
-                    ui.end_row();
-                    ui.label(tr("Variável desejada:"));
-                    let out = egui::TextEdit::multiline(&mut self.marked).desired_rows(3).desired_width(440.0).show(ui);
-                    if let Some(cr) = out.cursor_range
-                        && out.response.has_focus() {
-                            self.sel = Some((cr.primary.index.into(), cr.secondary.index.into()));
-                        }
-                    if self.marked.contains('\n') {
-                        self.marked = self.marked.replace('\n', " ");
+        let ((), closed) = super::dialog(ctx, &p, "pick", &tr("Escolher a parte do texto"), 628.0, |ui| {
+            ui.label(trf("Marque o que vai para a variável: {a} antes e {b} depois da parte que você quer (ou selecione a parte com o mouse e clique em \"Marcar a seleção\"). As palavras ao lado da parte viram o guia, então o valor pode mudar no jogo (ex.: Gold: 350 e depois Gold: 1200). {m} é onde pula linha.", &[("a", PICK_OPEN), ("b", PICK_CLOSE), ("m", LINE_MARK)]));
+            ui.add_space(8.0);
+            egui::Grid::new("pick_g").num_columns(2).spacing([10.0, 6.0]).show(ui, |ui| {
+                ui.label(tr("Texto lido:"));
+                let t = to_marked(&self.read);
+                ui.label(RichText::new(if t.is_empty() { tr("(nada)") } else { t }).color(p.ink2));
+                ui.end_row();
+                ui.label(tr("Variável desejada:"));
+                let out = egui::TextEdit::multiline(&mut self.marked).desired_rows(3).desired_width(440.0).show(ui);
+                if let Some(cr) = out.cursor_range
+                    && out.response.has_focus() {
+                        self.sel = Some((cr.primary.index.into(), cr.secondary.index.into()));
                     }
-                    if out.response.changed() {
+                if self.marked.contains('\n') {
+                    self.marked = self.marked.replace('\n', " ");
+                }
+                if out.response.changed() {
+                    self.refresh();
+                }
+                ui.end_row();
+                ui.label("");
+                ui.horizontal(|ui| {
+                    if ui.button(tr("Marcar a seleção")).clicked() {
+                        self.mark_sel();
+                    }
+                    if ui.button(tr("Texto todo")).clicked() {
+                        self.marked = marked_from_pick(&self.read, "");
                         self.refresh();
                     }
-                    ui.end_row();
-                    ui.label("");
-                    ui.horizontal(|ui| {
-                        if ui.button(tr("Marcar a seleção")).clicked() {
-                            self.mark_sel();
-                        }
-                        if ui.button(tr("Texto todo")).clicked() {
-                            self.marked = marked_from_pick(&self.read, "");
-                            self.refresh();
-                        }
-                    });
-                    ui.end_row();
-                    ui.label(tr("Valor da variável:"));
-                    let m = &self.marked;
-                    let mut parts: Vec<(String, RunKind)> = Vec::new();
-                    match (m.find(PICK_OPEN), m.find(PICK_CLOSE)) {
-                        (Some(a), Some(z)) if m.matches(PICK_OPEN).count() == 1 && m.matches(PICK_CLOSE).count() == 1 && a < z => {
-                            parts.push((m[..a].to_string(), RunKind::Deleted));
-                            parts.push((m[a + PICK_OPEN.len()..z].to_string(), RunKind::Inserted));
-                            parts.push((m[z + PICK_CLOSE.len()..].to_string(), RunKind::Deleted));
-                        }
-                        _ => parts.push((m.clone(), RunKind::Same)),
-                    }
-                    egui::Frame::new().fill(p.panel).stroke(Stroke::new(1.0, p.line)).inner_margin(6).show(ui, |ui| {
-                        ui.set_width(428.0);
-                        ui.label(diff_job(&p, &parts));
-                    });
-                    ui.end_row();
-                    ui.label("");
-                    muted(ui, &p, &tr("riscado = fica de fora; verde = vai para a variável"));
-                    ui.end_row();
-                    ui.label("");
-                    if ui.checkbox(&mut self.roman, tr("Romanos viram número (II = 2)")).changed() {
-                        self.refresh();
-                    }
-                    ui.end_row();
                 });
-                ui.add_space(8.0);
-                self.status.show(ui, &p);
-                ui.add_space(10.0);
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.button(tr("Cancelar")).clicked() {
-                        cancel = true;
+                ui.end_row();
+                ui.label(tr("Valor da variável:"));
+                let m = &self.marked;
+                let mut parts: Vec<(String, RunKind)> = Vec::new();
+                match (m.find(PICK_OPEN), m.find(PICK_CLOSE)) {
+                    (Some(a), Some(z)) if m.matches(PICK_OPEN).count() == 1 && m.matches(PICK_CLOSE).count() == 1 && a < z => {
+                        parts.push((m[..a].to_string(), RunKind::Deleted));
+                        parts.push((m[a + PICK_OPEN.len()..z].to_string(), RunKind::Inserted));
+                        parts.push((m[z + PICK_CLOSE.len()..].to_string(), RunKind::Deleted));
                     }
-                    if ui.add_enabled(self.rule.is_ok(), egui::Button::new(tr("Usar esta parte"))).clicked() {
-                        ok = true;
-                    }
+                    _ => parts.push((m.clone(), RunKind::Same)),
+                }
+                egui::Frame::new().fill(p.panel).stroke(Stroke::new(1.0, p.line)).inner_margin(6).show(ui, |ui| {
+                    ui.set_width(428.0);
+                    ui.label(diff_job(&p, &parts));
                 });
+                ui.end_row();
+                ui.label("");
+                muted(ui, &p, &tr("riscado = fica de fora; verde = vai para a variável"));
+                ui.end_row();
+                ui.label("");
+                if ui.checkbox(&mut self.roman, tr("Romanos viram número (II = 2)")).changed() {
+                    self.refresh();
+                }
+                ui.end_row();
+            });
+            ui.add_space(8.0);
+            self.status.show(ui, &p);
+            super::buttons(ui, |ui| {
+                if ui.button(tr("Cancelar")).clicked() {
+                    cancel = true;
+                }
+                if ui.add_enabled(self.rule.is_ok(), egui::Button::new(tr("Usar esta parte"))).clicked() {
+                    ok = true;
+                }
             });
         });
         if ctx.input(|i| i.modifiers.ctrl && i.key_pressed(egui::Key::Enter)) {
@@ -814,7 +803,7 @@ impl PickDialog {
             && let Ok(r) = &self.rule {
                 return Done::Ok(r.clone());
             }
-        if cancel || m.should_close() { Done::Cancel } else { Done::Open }
+        if cancel || closed { Done::Cancel } else { Done::Open }
     }
 }
 
@@ -875,60 +864,55 @@ impl DdocrDownloadDialog {
         let busy = self.prog.is_some();
         let mut ok = false;
         let mut cancel = false;
-        let m = egui::Modal::new(egui::Id::unique("ddocr_dl")).frame(egui::Frame::new().fill(p.bg).stroke(Stroke::new(1.0, p.line))).show(ctx, |ui| {
-            super::band(ui, &p, &tr("Extensão DDOCR"));
-            egui::Frame::new().inner_margin(14).show(ui, |ui| {
-                ui.set_max_width(460.0);
-                ui.label(if self.base_ok {
-                    tr("Para ler texto neste idioma o DDOCR precisa do pacote do idioma.")
-                } else {
-                    tr("Para ler isso você precisa da extensão DDOCR (lê texto, números, ícones e barras de vida na tela).")
-                });
-                ui.add_space(10.0);
-                ui.horizontal_top(|ui| {
-                    ui.label(tr("Idiomas:"));
-                    ui.vertical(|ui| {
-                        for (code, name, inst, tick) in &mut self.langs {
-                            let label = if *inst {
-                                trf("{n} (já instalado)", &[("n", &tr(name))])
-                            } else {
-                                format!("{}  (~{})", tr(name), fmt_mb(self.sizes.get(code).copied().unwrap_or(0)))
-                            };
-                            ui.add_enabled(!*inst && !busy, egui::Checkbox::new(tick, label));
-                        }
-                    });
-                });
-                ui.add_space(8.0);
-                ui.label(RichText::new(if pk.is_empty() {
-                    tr("Marque pelo menos um idioma.")
-                } else {
-                    trf("Download: ~{t}. O DDOCR fica na pasta ddocr, ao lado do DDMRecorder.", &[("t", &fmt_mb(total))])
-                }).color(p.ink2));
-                ui.add_space(8.0);
-                ui.label(RichText::new(tr("Deseja fazer o download?")).strong());
-                if let Some((prog, total)) = &self.prog {
-                    let f = prog.done.load(Ordering::Relaxed) as f32 / (*total).max(1) as f32;
-                    ui.add(egui::ProgressBar::new(f.min(1.0)).desired_width(440.0).corner_radius(0.0));
-                }
-                if let Some(s) = &self.status {
-                    ui.add_space(6.0);
-                    s.show(ui, &p);
-                }
-                ui.add_space(8.0);
-                muted(ui, &p, &tr("Obrigado ao Tesseract OCR (código aberto, Apache-2.0) e aos seus colaboradores: o DDOCR lê a tela com ele."));
-                ui.add_space(10.0);
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if !self.finished && ui.button(tr("Agora não")).clicked() {
-                        cancel = true;
-                    }
-                    let label = if self.finished { tr("Fechar") } else { tr("Baixar") };
-                    if ui.add_enabled(!busy && (self.finished || !pk.is_empty()), egui::Button::new(label)).clicked() {
-                        ok = true;
+        let ((), closed) = super::dialog(ctx, &p, "ddocr_dl", &tr("Extensão DDOCR"), 488.0, |ui| {
+            ui.label(if self.base_ok {
+                tr("Para ler texto neste idioma o DDOCR precisa do pacote do idioma.")
+            } else {
+                tr("Para ler isso você precisa da extensão DDOCR (lê texto, números, ícones e barras de vida na tela).")
+            });
+            ui.add_space(10.0);
+            ui.horizontal_top(|ui| {
+                ui.label(tr("Idiomas:"));
+                ui.vertical(|ui| {
+                    for (code, name, inst, tick) in &mut self.langs {
+                        let label = if *inst {
+                            trf("{n} (já instalado)", &[("n", &tr(name))])
+                        } else {
+                            format!("{}  (~{})", tr(name), fmt_mb(self.sizes.get(code).copied().unwrap_or(0)))
+                        };
+                        ui.add_enabled(!*inst && !busy, egui::Checkbox::new(tick, label));
                     }
                 });
             });
+            ui.add_space(8.0);
+            ui.label(RichText::new(if pk.is_empty() {
+                tr("Marque pelo menos um idioma.")
+            } else {
+                trf("Download: ~{t}. O DDOCR fica na pasta ddocr, ao lado do DDMRecorder.", &[("t", &fmt_mb(total))])
+            }).color(p.ink2));
+            ui.add_space(8.0);
+            ui.label(RichText::new(tr("Deseja fazer o download?")).strong());
+            if let Some((prog, total)) = &self.prog {
+                let f = prog.done.load(Ordering::Relaxed) as f32 / (*total).max(1) as f32;
+                ui.add(egui::ProgressBar::new(f.min(1.0)).desired_width(440.0).corner_radius(0.0));
+            }
+            if let Some(s) = &self.status {
+                ui.add_space(6.0);
+                s.show(ui, &p);
+            }
+            ui.add_space(8.0);
+            muted(ui, &p, &tr("Obrigado ao Tesseract OCR (código aberto, Apache-2.0) e aos seus colaboradores: o DDOCR lê a tela com ele."));
+            super::buttons(ui, |ui| {
+                if !self.finished && ui.button(tr("Agora não")).clicked() {
+                    cancel = true;
+                }
+                let label = if self.finished { tr("Fechar") } else { tr("Baixar") };
+                if ui.add_enabled(!busy && (self.finished || !pk.is_empty()), egui::Button::new(label)).clicked() {
+                    ok = true;
+                }
+            });
         });
-        if cancel || (m.should_close() && !busy) {
+        if cancel || (closed && !busy) {
             if let Some((prog, _)) = &self.prog {
                 prog.stop.store(true, Ordering::Relaxed);
             }
@@ -1080,122 +1064,117 @@ impl ProfilesDialog {
             self.info = Status::new(trf("Treinando: {p}%", &[("p", &t.pct(ctx).to_string())]), Tone::Plain);
         }
         let mut close = false;
-        let m = egui::Modal::new(egui::Id::unique("profiles")).frame(egui::Frame::new().fill(p.bg).stroke(Stroke::new(1.0, p.line))).show(ctx, |ui| {
-            super::band(ui, &p, &tr("Perfis do DDOCR"));
-            egui::Frame::new().inner_margin(14).show(ui, |ui| {
-                ui.set_max_width(680.0);
-                ui.label(tr("Cada perfil guarda o que você ensinou ao DDOCR sobre um jogo: as amostras (print + texto certo), o jeito de ler que acerta, a fonte do jogo e as palavras do jogo. Escolha o perfil na condição de texto ou no passo de ler variável. Para pôr amostras: Testar agora e depois \"Leu errado? Ensinar\"."));
-                ui.add_space(8.0);
-                ui.horizontal_top(|ui| {
-                    ui.vertical(|ui| {
-                        egui::Frame::new().fill(p.field).stroke(Stroke::new(1.0, p.line)).show(ui, |ui| {
-                            ui.set_min_size(vec2(170.0, 260.0));
-                            egui::ScrollArea::vertical().id_salt("prof_list").max_height(260.0).show(ui, |ui| {
-                                for i in 0..self.names.len() {
-                                    if ui.selectable_label(self.sel == Some(i), &self.names[i]).clicked() && self.sel != Some(i) {
-                                        self.save_words(sh);
-                                        self.sel = Some(i);
-                                        self.select(sh);
-                                    }
+        let ((), closed) = super::dialog(ctx, &p, "profiles", &tr("Perfis do DDOCR"), 708.0, |ui| {
+            ui.label(tr("Cada perfil guarda o que você ensinou ao DDOCR sobre um jogo: as amostras (print + texto certo), o jeito de ler que acerta, a fonte do jogo e as palavras do jogo. Escolha o perfil na condição de texto ou no passo de ler variável. Para pôr amostras: Testar agora e depois \"Leu errado? Ensinar\"."));
+            ui.add_space(8.0);
+            ui.horizontal_top(|ui| {
+                ui.vertical(|ui| {
+                    egui::Frame::new().fill(p.field).stroke(Stroke::new(1.0, p.line)).show(ui, |ui| {
+                        ui.set_min_size(vec2(170.0, 260.0));
+                        egui::ScrollArea::vertical().id_salt("prof_list").max_height(260.0).show(ui, |ui| {
+                            for i in 0..self.names.len() {
+                                if ui.selectable_label(self.sel == Some(i), &self.names[i]).clicked() && self.sel != Some(i) {
+                                    self.save_words(sh);
+                                    self.sel = Some(i);
+                                    self.select(sh);
                                 }
-                            });
-                        });
-                        ui.horizontal(|ui| {
-                            if ui.button(tr("Novo")).clicked() {
-                                self.child = Some(ProfChild::New(AskText::new("prof_new", &tr("Novo perfil"), &tr("Nome do perfil (ex.: o nome do jogo):"), "")));
-                            }
-                            if ui.add_enabled(self.prof.is_some(), egui::Button::new(tr("Excluir"))).clicked() {
-                                let name = self.prof.as_ref().map(|p| p.name.clone()).unwrap_or_default();
-                                self.child = Some(ProfChild::Delete(Confirm::new("prof_del", super::APP_NAME, trf("Excluir o perfil \"{p}\"? Ele vai para ddocr\\profiles\\trash (dá para recuperar). Condições que usam esse perfil passam a ler no Padrão.", &[("p", &name)]))));
                             }
                         });
                     });
-                    ui.add_space(10.0);
-                    ui.vertical(|ui| {
-                        ui.set_width(470.0);
-                        self.info.show(ui, &p);
-                        ui.add_space(6.0);
-                        ui.label(RichText::new(tr("Amostras: texto certo")).strong().color(p.head_ink));
-                        egui::Frame::new().fill(p.field).stroke(Stroke::new(1.0, p.line)).show(ui, |ui| {
-                            ui.set_min_size(vec2(460.0, 100.0));
-                            egui::ScrollArea::vertical().id_salt("samples").max_height(100.0).show(ui, |ui| {
-                                if let Some(pr) = &self.prof {
-                                    for (i, s) in pr.samples.iter().enumerate() {
-                                        let on = self.samples_sel.contains(&i);
-                                        if ui.selectable_label(on, to_marked(&s.text)).clicked() {
-                                            if ui.input(|i| i.modifiers.ctrl) {
-                                                if on { self.samples_sel.retain(|&j| j != i) } else { self.samples_sel.push(i) }
-                                            } else {
-                                                self.samples_sel = vec![i];
-                                            }
+                    ui.horizontal(|ui| {
+                        if ui.button(tr("Novo")).clicked() {
+                            self.child = Some(ProfChild::New(AskText::new("prof_new", &tr("Novo perfil"), &tr("Nome do perfil (ex.: o nome do jogo):"), "")));
+                        }
+                        if ui.add_enabled(self.prof.is_some(), egui::Button::new(tr("Excluir"))).clicked() {
+                            let name = self.prof.as_ref().map(|p| p.name.clone()).unwrap_or_default();
+                            self.child = Some(ProfChild::Delete(Confirm::new("prof_del", super::APP_NAME, trf("Excluir o perfil \"{p}\"? Ele vai para ddocr\\profiles\\trash (dá para recuperar). Condições que usam esse perfil passam a ler no Padrão.", &[("p", &name)]))));
+                        }
+                    });
+                });
+                ui.add_space(10.0);
+                ui.vertical(|ui| {
+                    ui.set_width(470.0);
+                    self.info.show(ui, &p);
+                    ui.add_space(6.0);
+                    ui.label(RichText::new(tr("Amostras: texto certo")).strong().color(p.head_ink));
+                    egui::Frame::new().fill(p.field).stroke(Stroke::new(1.0, p.line)).show(ui, |ui| {
+                        ui.set_min_size(vec2(460.0, 100.0));
+                        egui::ScrollArea::vertical().id_salt("samples").max_height(100.0).show(ui, |ui| {
+                            if let Some(pr) = &self.prof {
+                                for (i, s) in pr.samples.iter().enumerate() {
+                                    let on = self.samples_sel.contains(&i);
+                                    if ui.selectable_label(on, to_marked(&s.text)).clicked() {
+                                        if ui.input(|i| i.modifiers.ctrl) {
+                                            if on { self.samples_sel.retain(|&j| j != i) } else { self.samples_sel.push(i) }
+                                        } else {
+                                            self.samples_sel = vec![i];
                                         }
                                     }
-                                }
-                            });
-                        });
-                        ui.horizontal(|ui| {
-                            let l = self.shot.label(ui.ctx(), &tr("Adicionar amostra (print em 3 s)"));
-                            if ui.add_enabled(!self.shot.busy(), egui::Button::new(l)).clicked() {
-                                if self.prof.is_none() {
-                                    sh.alert(tr("Crie ou escolha um perfil primeiro."));
-                                } else {
-                                    self.save_words(sh);
-                                    self.shot.start();
                                 }
                             }
-                            if ui.button(tr("Tirar amostra")).clicked()
-                                && let Some(pr) = &mut self.prof {
-                                    let mut sel = std::mem::take(&mut self.samples_sel);
-                                    sel.sort_unstable_by(|a, b| b.cmp(a));
-                                    if !sel.is_empty() {
-                                        for i in sel {
-                                            if i < pr.samples.len() {
-                                                let s = pr.samples.remove(i);
-                                                let _ = std::fs::remove_file(sh.profiles.sample_dir(pr).join(&s.file));
-                                            }
-                                        }
-                                        pr.report = None;
-                                        if let Err(e) = sh.profiles.save(pr) {
-                                            sh.error(e.to_string());
-                                        }
-                                        self.keep(sh);
-                                    }
-                                }
-                            if ui.add_enabled(self.training.is_none() && self.prof.is_some(), egui::Button::new(tr("Treinar de novo"))).clicked() {
+                        });
+                    });
+                    ui.horizontal(|ui| {
+                        let l = self.shot.label(ui.ctx(), &tr("Adicionar amostra (print em 3 s)"));
+                        if ui.add_enabled(!self.shot.busy(), egui::Button::new(l)).clicked() {
+                            if self.prof.is_none() {
+                                sh.alert(tr("Crie ou escolha um perfil primeiro."));
+                            } else {
                                 self.save_words(sh);
-                                if let Some(pr) = &self.prof {
-                                    self.training = Some(Training::start(ui.ctx(), sh, pr.clone()));
-                                }
+                                self.shot.start();
                             }
-                        });
-                        ui.add_space(8.0);
-                        ui.horizontal(|ui| {
-                            ui.label(tr("Cor do texto:"));
-                            let col = self.prof.as_ref().and_then(|p| p.color.clone());
-                            swatch(ui, &p, col.as_deref());
-                            if self.prof.is_some() {
-                                ui.label(col.unwrap_or_else(|| tr("nenhuma (o DDOCR procura sozinho)")));
-                            }
-                            if ui.button(tr("Limpar cor")).clicked()
-                                && let Some(pr) = &mut self.prof {
-                                    pr.color = None;
+                        }
+                        if ui.button(tr("Tirar amostra")).clicked()
+                            && let Some(pr) = &mut self.prof {
+                                let mut sel = std::mem::take(&mut self.samples_sel);
+                                sel.sort_unstable_by(|a, b| b.cmp(a));
+                                if !sel.is_empty() {
+                                    for i in sel {
+                                        if i < pr.samples.len() {
+                                            let s = pr.samples.remove(i);
+                                            let _ = std::fs::remove_file(sh.profiles.sample_dir(pr).join(&s.file));
+                                        }
+                                    }
+                                    pr.report = None;
                                     if let Err(e) = sh.profiles.save(pr) {
                                         sh.error(e.to_string());
                                     }
                                     self.keep(sh);
                                 }
-                        });
-                        ui.add_space(6.0);
-                        ui.label(tr("Palavras do jogo (uma por linha; leituras parecidas viram estas palavras):"));
-                        ui.add_enabled(self.prof.is_some(), egui::TextEdit::multiline(&mut self.words).desired_rows(5).desired_width(460.0));
+                            }
+                        if ui.add_enabled(self.training.is_none() && self.prof.is_some(), egui::Button::new(tr("Treinar de novo"))).clicked() {
+                            self.save_words(sh);
+                            if let Some(pr) = &self.prof {
+                                self.training = Some(Training::start(ui.ctx(), sh, pr.clone()));
+                            }
+                        }
                     });
+                    ui.add_space(8.0);
+                    ui.horizontal(|ui| {
+                        ui.label(tr("Cor do texto:"));
+                        let col = self.prof.as_ref().and_then(|p| p.color.clone());
+                        swatch(ui, &p, col.as_deref());
+                        if self.prof.is_some() {
+                            ui.label(col.unwrap_or_else(|| tr("nenhuma (o DDOCR procura sozinho)")));
+                        }
+                        if ui.button(tr("Limpar cor")).clicked()
+                            && let Some(pr) = &mut self.prof {
+                                pr.color = None;
+                                if let Err(e) = sh.profiles.save(pr) {
+                                    sh.error(e.to_string());
+                                }
+                                self.keep(sh);
+                            }
+                    });
+                    ui.add_space(6.0);
+                    ui.label(tr("Palavras do jogo (uma por linha; leituras parecidas viram estas palavras):"));
+                    ui.add_enabled(self.prof.is_some(), egui::TextEdit::multiline(&mut self.words).desired_rows(5).desired_width(460.0));
                 });
-                ui.add_space(10.0);
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.button(tr("Fechar")).clicked() {
-                        close = true;
-                    }
-                });
+            });
+            super::buttons(ui, |ui| {
+                if ui.button(tr("Fechar")).clicked() {
+                    close = true;
+                }
             });
         });
         if let ViewerEvent::SetRegion(r) = self.shot.show(ctx, &p, &[], None) {
@@ -1246,7 +1225,7 @@ impl ProfilesDialog {
             }
             None => {}
         }
-        if (close || m.should_close()) && self.training.is_none() && self.child.is_none() {
+        if (close || closed) && self.training.is_none() && self.child.is_none() {
             self.save_words(sh);
             return Done::Ok(());
         }
@@ -1348,8 +1327,7 @@ impl LookDialog {
             self.set_crop(c);
         }
         let title = if self.icons { tr("Ler ícones da tela") } else { tr("Ler barra da tela") };
-        let ((), ok, cancel) = modal(ctx, &p, "look", &title, Some("OK"), |ui| {
-            ui.set_max_width(580.0);
+        let ((), ok, cancel) = modal(ctx, &p, "look", &title, 610.0, Some("OK"), |ui| {
             ui.label(if self.icons {
                 tr("Para contar ícones (ex.: corações de vida): marque a região com os ícones (Print em 3 s e arraste no print). Depois clique num ícone cheio na imagem abaixo para a cor cheia e num ícone vazio para a cor vazia. Vai para a variável como cheios/total, ex.: 2.75/4.")
             } else {

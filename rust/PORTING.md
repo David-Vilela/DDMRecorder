@@ -116,8 +116,14 @@ Window (egui instead of Tk)
 - "Go to step #n" keeps pointing at the same step after inserting, deleting, moving, grouping or
   pasting. Python tracks the step object; Rust renumbers the targets after each change (`fix_gotos`).
 - `--selftest` is gone: the same checks are the unit test above.
-- The exe has no embedded icon resource (no resource compiler with this toolchain). The window
-  and taskbar icon is loaded from `icon\ddmr.ico` at start.
+- The icon is inside the exe: `build.rs` writes `icon/ddmr.ico` as a `.res` file by hand (there is no
+  resource compiler with this toolchain) and the linker takes it.
+- Hotkeys: winit registers the keyboard for Raw Input, and Windows then stops calling our low-level
+  keyboard hook while one of our windows is in front. `hooks::setup_raw_input` removes that registration.
+- `App::logic` handles the hook messages, because eframe doesn't call `App::ui` while the window is
+  minimized (recording with the button minimizes it).
+- Debug builds only: with the environment variable `DDMR_TEST_INJECTED` set, the hook also accepts
+  simulated keys, so the hotkeys can be tested by a script.
 - Restarting after a language or theme change starts `ddmrecorder.exe` again with the same
   arguments (Python started `pythonw` with the script).
 
@@ -142,16 +148,19 @@ both (`code\tests.py` and the Rust test named in brackets):
 9. Rust only: the steps table keeps its rows, block pairs, group colours and times until the macro changes (`steps_gen`, bumped by `cur_mut` and undo/redo), instead of cloning the steps every frame.
 10. Python: the unused `upscale` and `Library.ids` were deleted.
 
-## Verification (2026-12-18)
+## Verification (2026-12-18, again on 2026-12-28)
 
 - `cargo build`: no warnings.
-- `cargo test`: 51 passed, 0 failed. `py -3.14 code\tests.py`: 7 passed (and 4 of them fail on the code from before the fixes).
+- `cargo test`: 54 passed, 0 failed. `py -3.14 code\tests.py`: 7 passed (and 4 of them fail on the code from before the fixes).
 - `cargo clippy --all-targets -- -D warnings`: clean.
 - `cargo build --release`: OK.
 - `ddmrecorder.exe --ddocr-check out.json`: Tesseract loaded (eng, por) and a test read worked.
 - The main window opened with a test data folder (`--data`) and a sample macro (groups, If/Else,
   Repeat, variables, Go to). Library, F1–F12, editor and the steps table drew correctly; no
   `errors.log`.
-- Not tested by hand: recording and playing real input, every dialog, the Tutorial window, drag
-  and drop in the library, the DDOCR download. The logic behind them has unit tests; their
-  screens were not opened.
+- 2026-12-28, driven by a script with simulated mouse and keyboard: record, save, discard, F keys and
+  stop with the window in front, behind and minimized; playback typing into another program;
+  screenshot in 3 s; drag and drop in the library; closing while recording; the dialogs, timers,
+  Variables and Tutorial windows (looked at one by one).
+- Not tested: recording real mouse movement and 3D game cameras (simulated mouse input is ignored on
+  purpose), DDOCR training and download from their windows.

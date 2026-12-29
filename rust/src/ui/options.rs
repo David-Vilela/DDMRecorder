@@ -246,7 +246,7 @@ impl OptionsDialog {
                     self.hk.get(a).name()
                 };
                 let mut shown = text;
-                let r = ui.add(egui::TextEdit::singleline(&mut shown).desired_width(200.0));
+                let r = ui.add_sized([200.0, 25.0], egui::TextEdit::singleline(&mut shown));
                 if self.capturing == Some(a) && r.clicked_elsewhere() && !ui.ctx().input(|i| i.pointer.any_down()) {
                     // a click on the "Change" of another line also lands here; that one takes over next
                 }
@@ -300,12 +300,15 @@ impl OptionsDialog {
                     egui::Frame::new().stroke(Stroke::new(1.0, p.line)).show(ui, |ui| {
                         ui.set_width(640.0);
                         ui.set_min_height(470.0);
-                        band(ui, &p, &self.sec.name());
-                        egui::Frame::new().inner_margin(10).show(ui, |ui| match self.sec {
-                            Section::General => self.general(ui, &p),
-                            Section::Recording => self.recording(ui, &p, sh),
-                            Section::Appearance => self.appearance(ui, &p),
-                            Section::Hotkeys => self.hotkeys(ui, &p),
+                        // a Frame keeps the layout of its parent (here, side by side): the rows go down
+                        ui.vertical(|ui| {
+                            band(ui, &p, &self.sec.name());
+                            egui::Frame::new().inner_margin(10).show(ui, |ui| match self.sec {
+                                Section::General => self.general(ui, &p),
+                                Section::Recording => self.recording(ui, &p, sh),
+                                Section::Appearance => self.appearance(ui, &p),
+                                Section::Hotkeys => self.hotkeys(ui, &p),
+                            });
                         });
                     });
                 });

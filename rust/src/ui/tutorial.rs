@@ -410,6 +410,7 @@ impl TutorialWindow {
         let ppp = ctx.pixels_per_point();
         let w = (900.0 + RAIL_W).min(sw / ppp - 40.0);
         let mut b = egui::ViewportBuilder::default()
+            .with_icon(super::window_icon())
             .with_title(format!("Tutorial — {APP_NAME} {APP_VERSION}"))
             .with_min_inner_size(vec2(860.0, 420.0));
         if !self.placed {
@@ -421,6 +422,7 @@ impl TutorialWindow {
         }
         let mut clicks: Vec<Click> = Vec::new();
         ctx.show_viewport_immediate(egui::ViewportId::from_hash_of("tutorial"), b, |ui, _| {
+            ui.style_mut().interaction.selectable_labels = true; // here the text can be copied
             self.placed = true;
             let n = self.data.tabs.len();
             ui.ctx().input_mut(|i| {
@@ -619,7 +621,7 @@ impl TutorialWindow {
         let (sw, sh) = super::viewer::screen_size();
         let ppp = ctx.pixels_per_point();
         let size = vec2((w as f32 / ppp).min(sw / ppp - 60.0), (h as f32 / ppp).min(sh / ppp - 120.0));
-        let b = egui::ViewportBuilder::default().with_title(if alt.is_empty() { "Tutorial" } else { alt }).with_inner_size(size);
+        let b = egui::ViewportBuilder::default().with_title(if alt.is_empty() { "Tutorial" } else { alt }).with_inner_size(size).with_icon(super::window_icon());
         let mut close = false;
         ctx.show_viewport_immediate(egui::ViewportId::from_hash_of("tut_zoom"), b, |ui, _| {
             if ui.ctx().input(|i| i.viewport().close_requested() || i.key_pressed(egui::Key::Escape)) {

@@ -285,6 +285,7 @@ impl TimerWindow {
             (false, _) => vec2(300.0, 230.0),
         };
         let mut b = egui::ViewportBuilder::default()
+            .with_icon(super::window_icon())
             .with_title(format!("{APP_NAME} — {}", self.title))
             .with_decorations(false)
             .with_resizable(false)
@@ -457,6 +458,7 @@ pub struct VarsWindow {
 impl VarsWindow {
     pub fn show(&mut self, ctx: &egui::Context, p: &Pal, macro_name: Option<&str>, names: &[String], vals: &[(String, String)]) {
         let b = egui::ViewportBuilder::default()
+            .with_icon(super::window_icon())
             .with_title(trf("Variáveis — {app}", &[("app", APP_NAME)]))
             .with_inner_size(vec2(400.0, 320.0))
             .with_min_inner_size(vec2(320.0, 220.0))
@@ -474,7 +476,7 @@ impl VarsWindow {
                     let mut rows: Vec<(String, Option<String>)> =
                         names.iter().map(|n| (n.clone(), vals.iter().find(|(k, _)| *k == var_key(n)).map(|(_, v)| v.clone()))).collect();
                     rows.extend(vals.iter().filter(|(k, _)| !keys.contains(k)).map(|(k, v)| (k.clone(), Some(v.clone()))));
-                    egui::ScrollArea::vertical().max_height(ui.available_height() - 30.0).show(ui, |ui| {
+                    egui::ScrollArea::vertical().auto_shrink(false).max_height(ui.available_height() - 30.0).show(ui, |ui| {
                         egui::Grid::new("vars_g").num_columns(2).striped(true).min_col_width(130.0).show(ui, |ui| {
                             ui.label(RichText::new(tr("Variável")).strong().color(p.head_ink));
                             ui.label(RichText::new(tr("Valor")).strong().color(p.head_ink));
