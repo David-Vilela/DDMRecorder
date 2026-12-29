@@ -29,8 +29,8 @@ cargo build --release                                         # target\release\d
 The program folder (`lang\`, `docs\`, `icon\`, `sounds\`, `ddocr\`, and by default `macros\` and
 `data\`) is the first of the exe's folder and up to 4 folders above it that has `lang\en.json`.
 So `target\release\ddmrecorder.exe` run from here uses the real DDMRecorder folder and its
-macros. Use `--data <folder>` to test with other data. To ship it, copy `ddmrecorder.exe` next to
-`DDMRecorder.exe`. (Python: the exe's folder when frozen, else the folder above `code\`.)
+macros. Use `--data <folder>` to test with other data. The published zip has its own folder with the exe
+and these folders; it is built with `--remap-path-prefix`, so no local path ends up in the exe. (Python: the exe's folder when frozen, else the folder above `code\`.)
 
 ## API mapping
 
@@ -117,7 +117,8 @@ Window (egui instead of Tk)
   pasting. Python tracks the step object; Rust renumbers the targets after each change (`fix_gotos`).
 - `--selftest` is gone: the same checks are the unit test above.
 - The icon is inside the exe: `build.rs` writes `icon/ddmr.ico` as a `.res` file by hand (there is no
-  resource compiler with this toolchain) and the linker takes it.
+  resource compiler with this toolchain) and the linker takes it. The same file has the name and version
+  that Windows shows in Properties > Details.
 - Hotkeys: winit registers the keyboard for Raw Input, and Windows then stops calling our low-level
   keyboard hook while one of our windows is in front. `hooks::setup_raw_input` removes that registration.
 - `App::logic` handles the hook messages, because eframe doesn't call `App::ui` while the window is

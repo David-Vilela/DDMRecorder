@@ -1,10 +1,12 @@
-//! Puts icon/ddmr.ico inside the .exe (Explorer, taskbar, title bar). There is no resource compiler
+//! Puts icon/ddmr.ico (Explorer, taskbar, title bar) and the name and version (Properties > Details)
+//! inside the .exe. There is no resource compiler
 //! here, but the linker takes a .res file, and that format is short enough to write by hand.
 
 use std::path::Path;
 
 const RT_ICON: u16 = 3;
 const RT_GROUP_ICON: u16 = 14;
+const RT_VERSION: u16 = 16;
 
 /// One entry: header (sizes, numeric type and name, flags, language) and the data, padded to 4 bytes.
 fn entry(out: &mut Vec<u8>, kind: u16, id: u16, data: &[u8]) {
@@ -19,6 +21,56 @@ fn entry(out: &mut Vec<u8>, kind: u16, id: u16, data: &[u8]) {
     out.extend([0; 8]); // version, characteristics
     out.extend(data);
     out.resize(out.len().next_multiple_of(4), 0);
+}
+
+fn utf16(s: &str) -> Vec<u8> {
+    s.encode_utf16().chain([0]).flat_map(u16::to_le_bytes).collect()
+}
+
+/// One block of the version resource: sizes, type (1 = text), name, value and the blocks inside it.
+fn block(name: &str, text: bool, value: &[u8], inside: &[Vec<u8>]) -> Vec<u8> {
+    let mut out = vec![0; 2];
+    let len = if text { value.len() / 2 } else { value.len() };
+    out.extend((len as u16).to_le_bytes());
+    out.extend(u16::from(text).to_le_bytes());
+    out.extend(utf16(name));
+    out.resize(out.len().next_multiple_of(4), 0);
+    out.extend(value);
+    for b in inside {
+        out.resize(out.len().next_multiple_of(4), 0);
+        out.extend(b);
+    }
+    let size = out.len() as u16;
+    out[..2].copy_from_slice(&size.to_le_bytes());
+    out
+}
+
+/// The same fields as the Python .exe (tools/build_exe.py); the version comes from Cargo.toml.
+fn version_info() -> Vec<u8> {
+    let num = |part: &str| -> u32 { std::env::var(part).ok().and_then(|v| v.parse().ok()).unwrap_or(0) };
+    let (major, minor, patch) = (num("CARGO_PKG_VERSION_MAJOR"), num("CARGO_PKG_VERSION_MINOR"), num("CARGO_PKG_VERSION_PATCH"));
+    let version = format!("{major}.{minor}.{patch}.0");
+    let (high, low) = (major << 16 | minor, patch << 16);
+    // VS_FIXEDFILEINFO: signature, format, file version, product version, flags, Windows, program, ...
+    let fixed: Vec<u8> = [0xFEEF_04BD, 0x1_0000, high, low, high, low, 0x3F, 0, 0x4_0004, 1, 0, 0, 0]
+        .into_iter()
+        .flat_map(u32::to_le_bytes)
+        .collect();
+    let fields = [
+        ("CompanyName", "David"),
+        ("FileDescription", "DDMRecorder (Rust) - keyboard and mouse macro recorder"),
+        ("FileVersion", &version),
+        ("InternalName", "ddmrecorder"),
+        ("LegalCopyright", "(c) 2026 David - GPL-3.0"),
+        ("OriginalFilename", "DDMRecorder.exe"),
+        ("ProductName", "DDMRecorder"),
+        ("ProductVersion", &version),
+    ];
+    let strings: Vec<_> = fields.iter().map(|(k, v)| block(k, true, &utf16(v), &[])).collect();
+    let table = block("040904B0", true, &[], &strings);
+    let lang: Vec<u8> = [0x0409u16, 1200].into_iter().flat_map(u16::to_le_bytes).collect();
+    let var = block("VarFileInfo", true, &[], &[block("Translation", false, &lang, &[])]);
+    block("VS_VERSION_INFO", false, &fixed, &[block("StringFileInfo", true, &[], &[table]), var])
 }
 
 fn main() {
@@ -41,6 +93,7 @@ fn main() {
         group.extend((i + 1).to_le_bytes());
     }
     entry(&mut res, RT_GROUP_ICON, 1, &group);
+    entry(&mut res, RT_VERSION, 1, &version_info());
     let out = Path::new(&std::env::var("OUT_DIR").expect("OUT_DIR")).join("icon.res");
     std::fs::write(&out, res).expect("write icon.res");
     println!("cargo:rustc-link-arg-bins={}", out.display());
