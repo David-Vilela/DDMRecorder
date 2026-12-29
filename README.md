@@ -26,6 +26,9 @@ edit the steps, and play it back with a hotkey: once, several times or nonstop.
 1. Open [Releases](../../releases/latest) and download `DDMRecorder-<version>-windows.zip`.
 2. Unzip it anywhere and open `DDMRecorder.exe`. Nothing to install.
 
+There is also a [Rust version](../../releases/tag/v1.1-rust) with the same features: a much smaller download
+that uses the same macros and settings. See [Rust version](#rust-version).
+
 Screen reading (DDOCR) is a separate download of about 20 MB. The app offers it the first time you try to
 read the screen, or in **Options > Recording > Download DDOCR**.
 
@@ -57,6 +60,23 @@ py -3.14 -m pip install --user pyinstaller numpy
 py -3.14 tools\build_exe.py
 ```
 
+## Rust version
+
+The [`rust/`](rust) folder has a full port of DDMRecorder to Rust, with the same features and the same files
+(macros, settings and OCR profiles). To use your macros in it, copy the `macros`, `data` and `ddocr` folders
+from your DDMRecorder folder into the Rust one. Open only one version at a time: both answer to the same keys.
+
+To build it on Windows with the GNU Rust toolchain (`stable-x86_64-pc-windows-gnu`), no Visual Studio needed:
+
+```
+cd rust
+powershell -ExecutionPolicy Bypass -File .\setup_tools.ps1
+cargo build --release
+```
+
+The program is `rust\target\release\ddmrecorder.exe`. The differences from the Python version are in
+[rust/PORTING.md](rust/PORTING.md).
+
 ## Limitations
 
 - Many online games with anti-cheat ignore or detect simulated input, and macros may break their rules.
@@ -68,9 +88,11 @@ py -3.14 tools\build_exe.py
 
 DDOCR reads the screen with [Tesseract OCR](https://github.com/tesseract-ocr/tesseract) (Apache-2.0). Thank
 you to the Tesseract project and its contributors, to Leptonica, to the Mannheim University Library
-(UB Mannheim) for the Windows builds, and to NumPy. Third-party licenses are listed in
-[tools/THIRD_PARTY_NOTICES_APP.txt](tools/THIRD_PARTY_NOTICES_APP.txt) and
-[tools/THIRD_PARTY_NOTICES_DDOCR.txt](tools/THIRD_PARTY_NOTICES_DDOCR.txt).
+(UB Mannheim) for the Windows builds, and to NumPy. The Rust version draws its windows with
+[egui](https://github.com/emilk/egui). Third-party licenses are listed in
+[tools/THIRD_PARTY_NOTICES_APP.txt](tools/THIRD_PARTY_NOTICES_APP.txt),
+[tools/THIRD_PARTY_NOTICES_DDOCR.txt](tools/THIRD_PARTY_NOTICES_DDOCR.txt) and
+[rust/third_party/THIRD_PARTY_NOTICES.txt](rust/third_party/THIRD_PARTY_NOTICES.txt).
 
 ## License
 
