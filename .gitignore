@@ -11,6 +11,11 @@ ddocr/profiles/
 
 # gerados pelo build (vão no GitHub Releases, não no código)
 exe/
+DDMRecorder.exe
+_internal/
+LICENSE.txt
+licenses/
+Github/pacotes_github/
 pacotes_github/
 Github/release/
 build/
@@ -20,6 +25,9 @@ ddocr/tesseract/
 ddocr/python/
 ddocr/licenses/
 ddocr_packages.json
+ddocr/packages.json
+data/
+txt/errors.log
 
 # Python
 __pycache__/
@@ -28,6 +36,7 @@ __pycache__/
 # nunca
 safe/
 backup/
+code/backup/
 avaliar/
 old/
 PENDENCIAS.txt

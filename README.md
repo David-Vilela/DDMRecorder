@@ -17,6 +17,8 @@ edit the steps, and play it back with a hotkey: once, several times or nonstop.
 - **Variables**: set, add, or read a value from the screen (text, numbers, hearts/icons or a health bar).
 - **DDOCR** (optional extension): reads text on screen with Tesseract OCR and learns the font of each game.
 - **3D games**: relative mouse mode for games that move the camera with the mouse.
+- **Timers**: a stopwatch (Ctrl+Alt+T) and a programmed timer (Ctrl+Alt+Y) that stops by itself when a screen
+  condition happens, such as a loading screen ending.
 - **Library** with folders, light and dark themes, a colorblind mode, and English and Portuguese.
 
 ## Download
@@ -45,7 +47,7 @@ Requirements: Windows, Python 3.14 and `numpy`. For screen reading from source, 
 [Tesseract-OCR for Windows (UB Mannheim)](https://github.com/UB-Mannheim/tesseract/wiki).
 
 ```
-py -3.14 DDMRecorder.pyw
+py -3.14 code\DDMRecorder.pyw
 ```
 
 Build the `.exe` (needs PyInstaller):

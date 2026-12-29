@@ -106,6 +106,7 @@
         <li><a href="#h-text">Checar um texto na tela</a></li>
         <li><a href="#h-teach">Ensinar o DDOCR a ler um jogo</a></li>
         <li><a href="#h-when">Esperar algo com o Quando</a></li>
+        <li><a href="#h-timer">Medir tempo com o cronômetro</a></li>
         <li><a href="#h-vars">Usar variáveis</a></li>
         <li><a href="#h-icons">Ler corações ou uma barra de vida</a></li>
         <li><a href="#h-games">Jogos 3D e a câmera</a></li>
@@ -403,6 +404,27 @@
   <li>Qualquer tipo de condição serve: imagem, texto ou variável.</li>
 </ul>
 
+<h3 id="h-timer">Medir tempo com o cronômetro</h3>
+<p>Dois cronômetros, para medir qualquer coisa na tela, como uma tela de carregamento. Eles funcionam com o app parado ou enquanto uma macro toca (na gravação, não). A janela não tem a barra do Windows: arraste pela barra azul e feche no <span class="ui">✕</span>. Com <span class="ui">Mostrar por cima do jogo</span> marcado, ela fica por cima do jogo sem tirar o teclado dele; desmarcado, ela some enquanto conta e volta com o resultado.</p>
+<p><strong>Cronômetro simples:</strong> <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> inicia. Aperte de novo para encerrar (o tempo fica verde) e mais uma vez para medir de novo.</p>
+<figure>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="img/pt-dark/timer.png"><img src="img/pt-light/timer.png" alt="Janela do cronômetro simples mostrando 00:12.34 em verde" width="305" height="210"></picture>
+  <figcaption>O cronômetro simples depois de encerrar.</figcaption>
+</figure>
+<p><strong>Cronômetro programado:</strong> ele para sozinho quando uma condição acontece, como o ícone de carregamento sumir.</p>
+<ol class="steps">
+  <li>Aperte <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Y</kbd>. A janela de configurar abre.</li>
+  <li>Em <span class="ui">Terminar quando</span>, escolha o tipo de condição e clique em <span class="ui">Editar condição</span>: as mesmas condições de imagem, texto ou variável do Se e do Quando. Variável só muda enquanto uma macro toca.</li>
+  <li>Ajuste o <span class="ui">Checar a cada</span> (padrão 50 ms: o tempo sai com precisão de uns 0,05 s; texto é mais lento) e o <span class="ui">Tempo máximo</span> (padrão 20 s, 0 = sem limite).</li>
+  <li>Aperte <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Y</kbd> de novo para iniciar. O tempo fica verde quando a condição acontece, vermelho quando chega ao tempo máximo e cinza se você apertar o atalho de novo para cancelar. O <span class="ui">Som ao terminar</span> toca no verde e no vermelho.</li>
+  <li>Para medir de novo com a mesma condição, aperte o atalho ou clique em <span class="ui">Medir de novo</span>. A configuração fica guardada para a próxima vez.</li>
+</ol>
+<figure>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="img/pt-dark/timer-programmed.png"><img src="img/pt-light/timer-programmed.png" alt="Configuração do cronômetro programado com a condição, o intervalo de checagem, o tempo máximo e as duas opções" width="289" height="302"></picture>
+  <figcaption>A configuração do cronômetro programado.</figcaption>
+</figure>
+<p>Os dois atalhos podem ser trocados em <span class="ui">Opções</span> &gt; <span class="ui">Atalhos</span>.</p>
+
 <h3 id="h-vars">Usar variáveis</h3>
 <p>Uma <strong>variável</strong> guarda um valor enquanto a macro toca: um contador, ou um texto lido da tela. Crie com estes passos (<span class="ui">Inserir</span>):</p>
 <table>
@@ -503,6 +525,8 @@
     <tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>Para e salva a gravação</td><td>Durante a gravação</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>J</kbd></td><td>Para e descarta a gravação</td><td>Durante a gravação</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>K</kbd></td><td>Para a reprodução (também para repetições sem fim)</td><td>Durante a reprodução</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd></td><td>Cronômetro simples: inicia, encerra, mede de novo</td><td>Parado ou reproduzindo</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Y</kbd></td><td>Cronômetro programado: configura, inicia, cancela</td><td>Parado ou reproduzindo</td></tr>
     <tr><td><kbd>F1</kbd>–<kbd>F12</kbd></td><td>Reproduz a macro daquela tecla</td><td>App parado, atalhos globais ligados</td></tr>
   </tbody>
 </table>
@@ -606,15 +630,15 @@
     <tr><td><code>_internal\</code></td><td>Partes do programa (Python). Não mexa.</td></tr>
     <tr><td><code>macros\&lt;nome&gt;.json</code></td><td>Suas macros, um arquivo cada (texto simples), com o nome da macro. Uma macro numa pasta da biblioteca fica em <code>macros\&lt;pasta&gt;\</code>. Renomear a macro ou a pasta no app renomeia o arquivo ou a pasta.</td></tr>
     <tr><td><code>macros\trash\</code></td><td>Macros excluídas (dá para recuperar)</td></tr>
-    <tr><td><code>config.json</code></td><td>Teclas F, pastas, ordem, idioma e opções</td></tr>
+    <tr><td><code>data\config.json</code></td><td>Teclas F, pastas, ordem, idioma e opções</td></tr>
     <tr><td><code>lang\en.json</code></td><td>Textos em inglês</td></tr>
     <tr><td><code>ddocr\</code></td><td>A extensão DDOCR (leitura da tela), só se você baixou: <code>tesseract\</code> (motor), <code>tessdata\</code> (idiomas), <code>python\</code> (numpy) e <code>licenses\</code></td></tr>
     <tr><td><code>ddocr\profiles\</code></td><td>Perfis do DDOCR: um <code>.json</code> por jogo, com as amostras (<code>.png</code>) numa pasta de mesmo nome. Perfis excluídos vão para <code>ddocr\profiles\trash</code>.</td></tr>
-    <tr><td><code>ddocr_packages.json</code></td><td>Tamanhos que o aviso de download do DDOCR mostra</td></tr>
+    <tr><td><code>ddocr\packages.json</code></td><td>Tamanhos que o aviso de download do DDOCR mostra</td></tr>
     <tr><td><code>sounds\*.wav</code></td><td>Sons. Troque um arquivo por outro .wav com o mesmo nome para mudar o som.</td></tr>
     <tr><td><code>icon\ddmr.ico</code></td><td>O ícone do app</td></tr>
-    <tr><td><code>errors.log</code></td><td>Só aparece se acontecer um erro</td></tr>
-    <tr><td><code>LICENSE.txt</code></td><td>A licença do DDMRecorder (GNU GPL v3.0)</td></tr>
+    <tr><td><code>txt\errors.log</code></td><td>Só aparece se acontecer um erro</td></tr>
+    <tr><td><code>licenses\LICENSE.txt</code></td><td>A licença do DDMRecorder (GNU GPL v3.0)</td></tr>
     <tr><td><code>licenses\</code></td><td>Licenças das partes de código aberto dentro do app (Python, Tcl/Tk e outras)</td></tr>
     <tr><td><code>docs\tutorial.html</code>, <code>docs\tutorial.pt.html</code></td><td>Este guia em inglês e em português (a janela Tutorial lê o do idioma do app; eles também abrem no navegador)</td></tr>
   </tbody>
@@ -672,7 +696,7 @@
   </ul>
 </div>
 <p class="back"><a href="#part1">↑ Voltar ao começo</a></p>
-<footer class="rights">© 2026 David — Software livre sob a Licença Pública Geral GNU v3.0 (GPL-3.0), sem garantia. Você pode usar, compartilhar e modificar nos termos da licença (o arquivo <code>LICENSE.txt</code>).</footer>
+<footer class="rights">© 2026 David — Software livre sob a Licença Pública Geral GNU v3.0 (GPL-3.0), sem garantia. Você pode usar, compartilhar e modificar nos termos da licença (o arquivo <code>licenses\LICENSE.txt</code>).</footer>
 
 </main>
 </div>

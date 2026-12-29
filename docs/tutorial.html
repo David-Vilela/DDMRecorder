@@ -106,6 +106,7 @@
         <li><a href="#h-text">Check for text on screen</a></li>
         <li><a href="#h-teach">Teach DDOCR a game's text</a></li>
         <li><a href="#h-when">Wait for something with When</a></li>
+        <li><a href="#h-timer">Measure time with the timer</a></li>
         <li><a href="#h-vars">Use variables</a></li>
         <li><a href="#h-icons">Read hearts or a health bar</a></li>
         <li><a href="#h-games">3D games and the camera</a></li>
@@ -403,6 +404,27 @@
   <li>Any kind of condition works: image, text or variable.</li>
 </ul>
 
+<h3 id="h-timer">Measure time with the timer</h3>
+<p>Two timers, for timing anything on screen, such as a loading screen. They work with the app idle or while a macro plays (not while recording). The window has no Windows title bar: drag it by the blue bar, close it with the <span class="ui">✕</span>. With <span class="ui">Show on top of the game</span> checked, it stays over the game without taking the keyboard away from it; unchecked, it hides while counting and comes back with the result.</p>
+<p><strong>Simple timer:</strong> <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> starts. Press it again to stop (the time turns green) and once more to measure again.</p>
+<figure>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="img/en-dark/timer.png"><img src="img/en-light/timer.png" alt="Simple timer window showing 00:12.34 in green" width="304" height="210"></picture>
+  <figcaption>The simple timer after it stops.</figcaption>
+</figure>
+<p><strong>Programmed timer:</strong> it stops by itself when a condition happens, such as the loading screen's spinner disappearing.</p>
+<ol class="steps">
+  <li>Press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Y</kbd>. The setup window opens.</li>
+  <li>In <span class="ui">Stop when</span>, pick the kind of condition and click <span class="ui">Edit condition</span>: the same image, text or variable conditions as in If and When. A variable only changes while a macro plays.</li>
+  <li>Set <span class="ui">Check every</span> (default 50 ms: the time is accurate to about 0.05 s; text is slower) and the <span class="ui">Time limit</span> (default 20 s, 0 = no limit).</li>
+  <li>Press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Y</kbd> again to start. The time turns green when the condition happens, red when the time limit is reached, and gray if you press the shortcut again to cancel. <span class="ui">Sound when it ends</span> beeps at green and red.</li>
+  <li>To measure again with the same condition, press the shortcut or click <span class="ui">Measure again</span>. The setup is kept for next time.</li>
+</ol>
+<figure>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="img/en-dark/timer-programmed.png"><img src="img/en-light/timer-programmed.png" alt="Programmed timer setup with the condition, check interval, time limit and the two options" width="254" height="302"></picture>
+  <figcaption>The programmed timer setup.</figcaption>
+</figure>
+<p>Both shortcuts can be changed in <span class="ui">Options</span> &gt; <span class="ui">Hotkeys</span>.</p>
+
 <h3 id="h-vars">Use variables</h3>
 <p>A <strong>variable</strong> keeps a value while the macro plays: a counter, or text read from the screen. Create one with these steps (<span class="ui">Insert</span>):</p>
 <table>
@@ -503,6 +525,8 @@
     <tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>Stop and save the recording</td><td>While recording</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>J</kbd></td><td>Stop and discard the recording</td><td>While recording</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>K</kbd></td><td>Stop playback (also stops endless loops)</td><td>While playing</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd></td><td>Simple timer: start, stop, measure again</td><td>Idle or playing</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Y</kbd></td><td>Programmed timer: set up, start, cancel</td><td>Idle or playing</td></tr>
     <tr><td><kbd>F1</kbd>–<kbd>F12</kbd></td><td>Play the macro assigned to that key</td><td>App idle, global hotkeys on</td></tr>
   </tbody>
 </table>
@@ -605,15 +629,15 @@
     <tr><td><code>_internal\</code></td><td>Parts of the program (Python). Don't change them.</td></tr>
     <tr><td><code>macros\&lt;name&gt;.json</code></td><td>Your macros, one file each (plain text), named after the macro. A macro in a library folder is in <code>macros\&lt;folder&gt;\</code>. Renaming a macro or a folder in the app renames the file or the folder.</td></tr>
     <tr><td><code>macros\trash\</code></td><td>Deleted macros (can be recovered)</td></tr>
-    <tr><td><code>config.json</code></td><td>F-key assignments, folders, order, language and options</td></tr>
+    <tr><td><code>data\config.json</code></td><td>F-key assignments, folders, order, language and options</td></tr>
     <tr><td><code>lang\en.json</code></td><td>English texts</td></tr>
     <tr><td><code>ddocr\</code></td><td>The DDOCR extension (screen reading), only if you downloaded it: <code>tesseract\</code> (engine), <code>tessdata\</code> (languages), <code>python\</code> (numpy) and <code>licenses\</code></td></tr>
     <tr><td><code>ddocr\profiles\</code></td><td>DDOCR profiles: one <code>.json</code> per game, with its samples (<code>.png</code>) in a folder of the same name. Deleted profiles go to <code>ddocr\profiles\trash</code>.</td></tr>
-    <tr><td><code>ddocr_packages.json</code></td><td>Sizes shown by the DDOCR download notice</td></tr>
+    <tr><td><code>ddocr\packages.json</code></td><td>Sizes shown by the DDOCR download notice</td></tr>
     <tr><td><code>sounds\*.wav</code></td><td>Sounds. Replace a file with another .wav of the same name to change it.</td></tr>
     <tr><td><code>icon\ddmr.ico</code></td><td>The app icon</td></tr>
-    <tr><td><code>errors.log</code></td><td>Only appears if an error happens</td></tr>
-    <tr><td><code>LICENSE.txt</code></td><td>The license of DDMRecorder (GNU GPL v3.0)</td></tr>
+    <tr><td><code>txt\errors.log</code></td><td>Only appears if an error happens</td></tr>
+    <tr><td><code>licenses\LICENSE.txt</code></td><td>The license of DDMRecorder (GNU GPL v3.0)</td></tr>
     <tr><td><code>licenses\</code></td><td>Licenses of the open-source parts inside the app (Python, Tcl/Tk and others)</td></tr>
     <tr><td><code>docs\tutorial.html</code>, <code>docs\tutorial.pt.html</code></td><td>This guide in English and Portuguese (the Tutorial window reads the one for the app language; they also open in a browser)</td></tr>
   </tbody>
@@ -671,7 +695,7 @@
   </ul>
 </div>
 <p class="back"><a href="#part1">↑ Back to the start</a></p>
-<footer class="rights">© 2026 David — Free software under the GNU General Public License v3.0 (GPL-3.0), with no warranty. You can use, share and change it under the terms of the license (the <code>LICENSE.txt</code> file).</footer>
+<footer class="rights">© 2026 David — Free software under the GNU General Public License v3.0 (GPL-3.0), with no warranty. You can use, share and change it under the terms of the license (the <code>licenses\LICENSE.txt</code> file).</footer>
 
 </main>
 </div>

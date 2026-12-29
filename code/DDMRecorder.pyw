@@ -26,6 +26,7 @@ Executar:  C:\\Windows\\pyw.exe -3 -I DDMRecorder.pyw
 import copy
 import ctypes
 import base64
+import hashlib
 import html.parser
 import json
 import math
@@ -58,28 +59,31 @@ except ImportError:  # pragma: no cover
 APP_NAME = "DDMRecorder"
 APP_ID = "David.DDMRecorder"       # identidade na barra de tarefas (ícone próprio, não o do Python)
 COPYRIGHT = "© 2026 David — Software livre (licença GPL-3.0), sem garantia."
-APP_VERSION = "1.0"
+APP_VERSION = "1.1"
 FILE_FORMAT = "gravador-macros/1"
 
 # ---------------------------------------------------------------------------
-# Pastas e arquivos (ao lado do script; ou do .exe, quando for empacotado)
+# Pastas e arquivos (ao lado do .exe; rodando o código de code\, na pasta de cima, a mesma do .exe)
 # ---------------------------------------------------------------------------
 if getattr(sys, "frozen", False):
     BASE_DIR = os.path.dirname(sys.executable)
 else:
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+    if os.path.basename(BASE_DIR).lower() == "code":
+        BASE_DIR = os.path.dirname(BASE_DIR)
 
-MACROS_DIR = TRASH_DIR = CONFIG_PATH = LOG_PATH = PROFILES_DIR = ""
+DATA_ROOT = MACROS_DIR = TRASH_DIR = CONFIG_PATH = LOG_PATH = PROFILES_DIR = ""
 ICON_PATH = os.path.join(BASE_DIR, "icon", "ddmr.ico")
 
 
 def set_data_dir(path):
-    global MACROS_DIR, TRASH_DIR, CONFIG_PATH, LOG_PATH, PROFILES_DIR
+    global DATA_ROOT, MACROS_DIR, TRASH_DIR, CONFIG_PATH, LOG_PATH, PROFILES_DIR
+    DATA_ROOT = path
     MACROS_DIR = os.path.join(path, "macros")
     PROFILES_DIR = os.path.join(path, "ddocr", "profiles")   # perfis do DDOCR (o que o usuário ensinou, por jogo)
     TRASH_DIR = os.path.join(MACROS_DIR, "trash")
-    CONFIG_PATH = os.path.join(path, "config.json")
-    LOG_PATH = os.path.join(path, "errors.log")
+    CONFIG_PATH = os.path.join(path, "data", "config.json")
+    LOG_PATH = os.path.join(path, "txt", "errors.log")
 
 
 def migrate_old_names(path):
@@ -87,12 +91,16 @@ def migrate_old_names(path):
     ddocr\\perfis. Renomeia para os nomes novos (sem apagar nada; se o novo já existe, deixa o antigo)."""
     j = os.path.join
     moves = [(j(path, "macros", "lixeira"), j(path, "macros", "trash")),
-             (j(path, "erros.log"), j(path, "errors.log")),
+             (j(path, "erros.log"), j(path, "txt", "errors.log")),
+             (j(path, "errors.log"), j(path, "txt", "errors.log")),
+             (j(path, "config.json"), j(path, "data", "config.json")),
              (j(path, "ocr_perfis"), j(path, "ddocr", "profiles")),
              (j(path, "ddocr", "perfis"), j(path, "ddocr", "profiles")),
              (j(path, "ddocr", "licencas"), j(path, "ddocr", "licenses"))]
     if path == BASE_DIR:
-        moves.append((j(BASE_DIR, "ocr", "tessdata"), j(BASE_DIR, "ddocr", "tessdata")))
+        moves += [(j(BASE_DIR, "ocr", "tessdata"), j(BASE_DIR, "ddocr", "tessdata")),
+                  (j(BASE_DIR, "ddocr_packages.json"), j(BASE_DIR, "ddocr", "packages.json")),
+                  (j(BASE_DIR, "LICENSE.txt"), j(BASE_DIR, "licenses", "LICENSE.txt"))]
     for old, new in moves:
         try:
             if os.path.exists(old) and not os.path.exists(new):
@@ -115,6 +123,7 @@ set_data_dir(BASE_DIR)
 
 def log_exception(context=""):
     try:
+        os.makedirs(os.path.dirname(LOG_PATH), exist_ok=True)
         with open(LOG_PATH, "a", encoding="utf-8") as f:
             f.write(f"\n[{datetime.now():%Y-%m-%d %H:%M:%S}] {context}\n")
             f.write(traceback.format_exc())
@@ -356,10 +365,13 @@ MOD_NAMES = (("ctrl", "Ctrl"), ("shift", "Shift"), ("alt", "Alt"), ("win", "Win"
 
 # Atalhos configuráveis (Opções > Atalhos). Padrão: Ctrl+R, Ctrl+E e Ctrl+J.
 HOTKEY_ACTIONS = (("record", "Gravar"), ("save", "Salvar gravação"), ("discard", "Descartar gravação"),
-                  ("stop", "Interromper reprodução"))
+                  ("stop", "Interromper reprodução"), ("timer", "Cronômetro simples"),
+                  ("timer_prog", "Cronômetro programado"))
 DEFAULT_HOTKEYS = {"record": {"vk": 0x52, "ctrl": True}, "save": {"vk": 0x45, "ctrl": True},
                    "discard": {"vk": 0x4A, "ctrl": True},
-                   "stop": {"vk": 0x4B, "ctrl": True}}   # Ctrl+K: deixa o Esc livre para as macros
+                   "stop": {"vk": 0x4B, "ctrl": True},    # Ctrl+K: deixa o Esc livre para as macros
+                   "timer": {"vk": 0x54, "ctrl": True, "alt": True},        # Ctrl+Alt+T
+                   "timer_prog": {"vk": 0x59, "ctrl": True, "alt": True}}   # Ctrl+Alt+Y (no ABNT2, AltGr+T/Y não fazem caractere)
 # Com o Num Lock desligado, as teclas do teclado numérico chegam como estas (sem o flag "estendida")
 NUMPAD_NAV_VK = {0x60: 0x2D, 0x61: 0x23, 0x62: 0x28, 0x63: 0x22, 0x64: 0x25,
                  0x65: 0x0C, 0x66: 0x27, 0x67: 0x24, 0x68: 0x26, 0x69: 0x21}
@@ -699,7 +711,13 @@ DDOCR_PY_DIR = os.path.join(OCR_DIR, "python")
 OCR_LANGS = {"en": "eng", "pt": "por"}
 DDOCR_LANGS = (("eng", "Inglês"), ("por", "Português"))     # ordem na janela de download
 DDOCR_URL = "https://github.com/David-Vilela/DDMRecorder/releases/download/ddocr-v1"   # pasta dos pacotes (GitHub Releases)
-DDOCR_SIZES = {"base": 19_700_000, "eng": 2_000_000, "por": 1_000_000}   # se faltar ddocr_packages.json
+# SHA-256 dos pacotes publicados em DDOCR_URL. Trocou um zip no GitHub? Troque o valor aqui (e no Rust: ddocr.rs).
+DDOCR_SHA256 = {
+    "base": "46803a0ab30b402848f9d439bbdd85756d4fa1c5b11958e1a04621c06ddd2bff",
+    "eng": "c70b9b52c050330f6d306facd3c6279f37426702fbebcfe9ba9778ddbd796bae",
+    "por": "8e66f1a29fc507380fc4062539798183315a6928dfc3087ab3779febf9f27bbc",
+}
+DDOCR_SIZES = {"base": 19_700_000, "eng": 2_000_000, "por": 1_000_000}   # se faltar ddocr\packages.json
 
 
 def ddocr_paths():
@@ -726,10 +744,13 @@ def ddocr_status():
 
 
 def ddocr_sizes():
-    """Tamanho de cada pacote (bytes): do ddocr_packages.json que o build grava ao lado do .exe."""
+    """Tamanho de cada pacote (bytes): do ddocr\\packages.json que o build grava."""
     out = dict(DDOCR_SIZES)
     try:
-        with open(os.path.join(BASE_DIR, "ddocr_packages.json"), encoding="utf-8") as f:
+        p = os.path.join(BASE_DIR, "ddocr", "packages.json")
+        if not os.path.isfile(p):
+            p = os.path.join(BASE_DIR, "ddocr_packages.json")            # lugar antigo
+        with open(p, encoding="utf-8") as f:
             d = json.load(f)
         for k in out:
             if isinstance(d.get(k), int) and d[k] > 0:
@@ -753,25 +774,6 @@ def extract_zip_safe(path, dest):
                 raise ValueError(tr("arquivo suspeito no pacote: {n}", n=m.filename))
         z.extractall(root)
 TESS_PSM_BLOCK, TESS_PSM_LINE = 6, 7
-
-
-def upscale(w, h, bgra, k):
-    """Aumenta a imagem k vezes (pixel repetido). O OCR lê melhor letras pequenas assim."""
-    if k <= 1:
-        return w, h, bgra
-    row_out = w * k * 4
-    out = bytearray(row_out * h * k)
-    for y in range(h):
-        row = bgra[y * w * 4:(y + 1) * w * 4]
-        wide = bytearray(row_out)
-        for c in range(4):
-            ch = row[c::4]
-            for j in range(k):
-                wide[j * 4 + c::4 * k] = ch
-        for j in range(k):
-            o = (y * k + j) * row_out
-            out[o:o + row_out] = wide
-    return w * k, h * k, bytes(out)
 
 
 def grab_region(r):
@@ -1039,7 +1041,7 @@ def text_mask(w, h, raw, prep=None):
     if prep.get("color"):
         return color_mask(rgb_array(w, h, raw), prep["color"], prep.get("tol", 40))
     g = gray_text_dark(w, h, raw)
-    return g < otsu_level(g)
+    return g <= otsu_level(g)   # <=: com só dois tons (texto nítido) o limiar é o próprio tom do texto
 
 
 # ---------------------------------------------------------------- comparar textos
@@ -2324,6 +2326,8 @@ def write_atomic(path, text):
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
+        f.flush()
+        os.fsync(f.fileno())    # no disco antes de trocar: falta de energia não deixa o arquivo vazio
     os.replace(tmp, path)
 
 
@@ -2359,6 +2363,7 @@ class Library:
         self.disk_dir = {}  # macro -> pasta (dentro de macros) onde o arquivo estava ao abrir ("" = macros)
         self.empty_dirs = []   # pastas vazias achadas em macros ao abrir
         self.dirty = set()     # macros cujo arquivo precisa ser regravado (id novo)
+        self.broken = []       # arquivos .json que não abriram: o nome fica reservado (não é sobrescrito)
 
     def load_all(self):
         errors = []
@@ -2372,9 +2377,24 @@ class Library:
             top = "" if rel == "." else rel.split(os.sep)[0]
             if top and not files and not dirs and rel == top:
                 self.empty_dirs.append(top)
+            names = {f.lower() for f in files}
             for fn in sorted(files):
-                if fn.lower().endswith(".json"):
+                if fn.lower().endswith(".json.moving"):
+                    # sobrou de uma organização interrompida (sync_files): volta a ser .json
+                    base, n = fn[:-12], 2
+                    new = base + ".json"
+                    while new.lower() in names:
+                        new, n = f"{base} ({n}).json", n + 1
+                    try:
+                        os.replace(os.path.join(root, fn), os.path.join(root, new))
+                    except OSError as e:
+                        errors.append(f"{os.path.relpath(os.path.join(root, fn), MACROS_DIR)}: {e}")
+                        continue
+                    names.add(new.lower())
+                    found.append((top, os.path.join(root, new), new))
+                elif fn.lower().endswith(".json"):
                     found.append((top, os.path.join(root, fn), fn))
+        self.broken = []
         for top, p, fn in found:
             try:
                 with open(p, encoding="utf-8") as f:
@@ -2382,6 +2402,7 @@ class Library:
                 m = normalize_macro(raw)
             except Exception as e:
                 errors.append(f"{os.path.relpath(p, MACROS_DIR)}: {e}")
+                self.broken.append(p)
                 continue
             mid = raw.get("id") if isinstance(raw.get("id"), str) and raw.get("id").strip() else fn[:-5]
             if mid in self.macros or is_folder(mid):        # id repetido (arquivo copiado): ganha um novo
@@ -2411,6 +2432,8 @@ class Library:
         """macro -> caminho onde o arquivo dela deve ficar (nome da macro; "(2)" se repetir na mesma pasta)."""
         dirs = self.folder_dirs()
         used, out = {}, {}
+        for p in self.broken:    # arquivo que não abriu: nenhuma macro grava por cima dele
+            used.setdefault(os.path.normcase(os.path.dirname(p)), set()).add(os.path.basename(p)[:-5].lower())
         for e, kids in self.layout():
             for mid in ([e] if kids is None else kids):
                 if mid not in self.macros:
@@ -2507,13 +2530,6 @@ class Library:
         out += [(mid, None) for mid in sorted(self.macros) if mid not in placed]
         return out
 
-    def ids(self):
-        """Todas as macros na ordem da tela (as de dentro das pastas no lugar da pasta)."""
-        out = []
-        for e, kids in self.layout():
-            out += [e] if kids is None else kids
-        return out
-
     def set_layout(self, layout):
         self.order = [e for e, _ in layout]
         for e, kids in layout:
@@ -2606,7 +2622,10 @@ class Library:
         src = self.files.get(mid)
         if src and os.path.exists(src):
             name = safe_filename(self.macros[mid]["name"]) if mid in self.macros else mid
-            dst = os.path.join(TRASH_DIR, f"{name}__deleted_{datetime.now():%Y%m%d_%H%M%S}.json")
+            base = f"{name}__deleted_{datetime.now():%Y%m%d_%H%M%S}"
+            dst, n = os.path.join(TRASH_DIR, base + ".json"), 2
+            while os.path.exists(dst):   # duas macros de mesmo nome excluídas no mesmo segundo
+                dst, n = os.path.join(TRASH_DIR, f"{base} ({n}).json"), n + 1
             os.replace(src, dst)
         self.files.pop(mid, None)
         self.macros.pop(mid, None)
@@ -2661,13 +2680,17 @@ DEFAULT_CFG = {"slots": {}, "hotkeys_enabled": True, "clicks_only": False,
                "show_moves": True, "geometry": "", "hotkeys": DEFAULT_HOTKEYS, "lib_order": [],
                "folders": {}, "lang": "en", "theme": "auto", "colorblind": False,
                "disk_layout": False,          # True depois da 1ª organização dos arquivos: o disco passa a valer
-               "trash_remind": True, "trash_reminded": 0.0}   # lembrete de esvaziar macros\\trash
+               "trash_remind": True, "trash_reminded": 0.0,
+               "timer": {}}                   # cronômetros: condição, tempos, caixas e posição das janelas   # lembrete de esvaziar macros\\trash
 
 
 def load_config():
     cfg = copy.deepcopy(DEFAULT_CFG)
+    path = CONFIG_PATH
+    if not os.path.isfile(path) and os.path.isfile(os.path.join(DATA_ROOT, "config.json")):
+        path = os.path.join(DATA_ROOT, "config.json")                     # lugar antigo (antes de data\)
     try:
-        with open(CONFIG_PATH, encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:
             d = json.load(f)
         if isinstance(d, dict):
             for k in DEFAULT_CFG:
@@ -2702,6 +2725,7 @@ def load_config():
 
 def save_config(cfg):
     try:
+        os.makedirs(os.path.dirname(CONFIG_PATH), exist_ok=True)
         write_atomic(CONFIG_PATH, json.dumps(cfg, ensure_ascii=False, indent=2))
     except Exception:
         log_exception("salvar config.json")
@@ -2993,6 +3017,17 @@ class InputHooks:
             log_exception("gancho de mouse")
         return user32.CallNextHookEx(None, n_code, w_param, l_param)
 
+    def _timer_key(self, vk, ext, mods, down):
+        """Cronômetros (parado ou reproduzindo; na gravação não, a tecla vai para a macro)."""
+        for action in ("timer", "timer_prog"):
+            hk = self.hotkeys.get(action)
+            if hk and hotkey_matches(hk, vk, ext, mods):
+                if down:
+                    self._swallowed.add(vk)
+                    self.q.put(("timer", action))
+                return True
+        return False
+
     def handle_key(self, w_param, kb):
         """Retorna True para bloquear a tecla (não chega aos outros programas)."""
         if kb.flags & LLKHF_INJECTED:
@@ -3015,7 +3050,7 @@ class InputHooks:
                 return True
             if VK_F1 <= vk <= VK_F12 and vk in self.slots_assigned and not any(self._mods()):
                 return True  # evita disparar de novo sem querer
-            return False
+            return self._timer_key(vk, bool(kb.flags & LLKHF_EXTENDED), self._mods(), down)
 
         # soltar uma tecla cujo "apertar" foi bloqueado (ex.: o E do Ctrl+E que salvou): bloqueia também
         if not down and vk in self._swallowed:
@@ -3054,6 +3089,8 @@ class InputHooks:
                     return True
         if self.paused or not self.hotkeys_enabled:
             return False
+        if self._timer_key(vk, ext, mods, down):
+            return True
         if hotkey_matches(hk["record"], vk, ext, mods):
             if self.app_in_front():
                 return False  # na janela do app quem trata é a própria janela (não atrapalha digitar)
@@ -5560,6 +5597,7 @@ class DdocrDownloadDialog(Modal):
             for p in pk:
                 url = f"{DDOCR_URL.rstrip('/')}/ddocr-{p}.zip"
                 tmp = os.path.join(OCR_DIR, f"_downloading-{p}.zip")
+                sha = hashlib.sha256()
                 req = urllib.request.Request(url, headers={"User-Agent": f"{APP_NAME}/{APP_VERSION}"})
                 with urllib.request.urlopen(req, timeout=30) as r, open(tmp, "wb") as f:
                     while True:
@@ -5569,7 +5607,10 @@ class DdocrDownloadDialog(Modal):
                         if not chunk:
                             break
                         f.write(chunk)
+                        sha.update(chunk)
                         self.prog["done"] += len(chunk)
+                if sha.hexdigest() != DDOCR_SHA256.get(p):   # arquivo corrompido ou trocado: não instala
+                    raise ValueError(tr("O arquivo baixado é diferente do publicado (ddocr-{p}.zip). Nada foi instalado. Tente de novo mais tarde.", p=p))
                 extract_zip_safe(tmp, OCR_DIR)
                 os.remove(tmp)
                 tmp = None
@@ -6094,6 +6135,373 @@ class LookDialog(PrintShotMixin, Modal):
         return {"region": r, "look": look}
 
 
+def fmt_timer(sec):
+    """12.345 -> "00:12.34"; com 1 hora ou mais: "1:02:03.45"."""
+    cs = int(max(0.0, sec) * 100 + 1e-6)
+    h, rem = divmod(cs, 360000)
+    m, rem = divmod(rem, 6000)
+    sec_, c = divmod(rem, 100)
+    return f"{h}:{m:02d}:{sec_:02d}.{c:02d}" if h else f"{m:02d}:{sec_:02d}.{c:02d}"
+
+
+def cond_ready(cond):
+    """A condição tem o que checar? (sem pixels, sem texto/região ou sem nome de variável: não)."""
+    kind = cond_kind(cond)
+    if kind == "text":
+        r = cond.get("region") or {}
+        return bool(cond.get("text")) and r.get("w", 0) > 0 and r.get("h", 0) > 0
+    if kind == "var":
+        return bool(cond.get("name"))
+    return bool(cond.get("pixels"))
+
+
+_u32 = ctypes.WinDLL("user32")          # cópia própria: os restype daqui não mexem no user32 do resto do app
+_u32.GetAncestor.restype = wintypes.HWND
+_u32.GetAncestor.argtypes = [wintypes.HWND, ctypes.c_uint]
+WS_EX_NOACTIVATE = 0x08000000
+
+
+class TimerWindow(tk.Toplevel):
+    """Cronômetro simples (atalho "timer", Ctrl+Alt+T) e programado (atalho "timer_prog", Ctrl+Alt+Y): janela sem
+    a barra do Windows, com a faixa azul (arrasta por ela; o ✕ fecha). Fica por cima do jogo sem roubar o foco,
+    ou some enquanto conta ("Mostrar por cima do jogo" desmarcado) e volta com o resultado."""
+
+    def __init__(self, app, kind):
+        super().__init__(app.root)
+        self.app, self.kind = app, kind
+        self.prog = kind == "timer_prog"
+        self.withdraw()
+        self.overrideredirect(True)
+        self.configure(bg=PAL["line"])
+        self.state_ = "idle"            # idle, config, running, stopped (simples), done, limit, cancel
+        self.t0 = 0.0
+        self.stop_ev = None
+        self.outcome = None             # resultado do programado vindo da thread: ("done"|"limit", segundos)
+        self._noact = None
+        self._drag_xy = None
+        st = self.settings()
+        outer = tk.Frame(self, bg=PAL["bg"])
+        outer.pack(fill="both", expand=True, padx=1, pady=1)
+        band = tk.Frame(outer, bg=PAL["primary"])
+        band.pack(fill="x")
+        title = tr("Cronômetro programado") if self.prog else tr("Cronômetro")
+        tl = tk.Label(band, text=title.upper(), bg=PAL["primary"], fg=PAL["on_primary"], anchor="w", padx=12, pady=5,
+                      font=BAND_FONT or ("Segoe UI Semibold", 11))
+        tl.pack(side="left", fill="x", expand=True)
+        x = tk.Label(band, text="✕", bg=PAL["primary"], fg=PAL["on_primary"], font=("Segoe UI", 11), padx=10,
+                     cursor="hand2")
+        x.pack(side="right", fill="y")
+        x.bind("<Button-1>", lambda e: self.close())
+        x.bind("<Enter>", lambda e: x.configure(bg=PAL["rec"]))
+        x.bind("<Leave>", lambda e: x.configure(bg=PAL["primary"]))
+        for w in (band, tl):
+            w.bind("<ButtonPress-1>", self._drag_start)
+            w.bind("<B1-Motion>", self._drag)
+            w.bind("<ButtonRelease-1>", lambda e: self._save_pos())
+        body = tk.Frame(outer, bg=PAL["bg"], padx=14, pady=12)
+        body.pack(fill="both", expand=True)
+        big = ("Consolas", 30, "bold")
+        self.time_var = tk.StringVar(value=fmt_timer(0))
+        self.time_lbl = tk.Label(body, textvariable=self.time_var, font=big, bg=PAL["bg"], fg=PAL["ink"])
+        self.result_lbl = tk.Label(body, textvariable=self.time_var, font=big, padx=18, pady=4)
+        self.status_var = tk.StringVar()
+        self.status_lbl = tk.Label(body, textvariable=self.status_var, bg=PAL["bg"], fg=PAL["muted"],
+                                   font=("Segoe UI", 9), wraplength=280, justify="center")
+        self.cfg_frame = tk.Frame(body, bg=PAL["bg"])
+        if self.prog:
+            self._build_prog(self.cfg_frame, st)
+        self.on_top = tk.BooleanVar(value=st.get("on_top", True) is not False)
+        self.sound = tk.BooleanVar(value=st.get("sound", True) is not False)
+        self.opts = tk.Frame(body, bg=PAL["primary"], padx=10, pady=4)
+        boxes = ([(tr("Som ao terminar"), self.sound)] if self.prog else []) + [(tr("Mostrar por cima do jogo"), self.on_top)]
+        for text, var in boxes:
+            tk.Checkbutton(self.opts, text=text, variable=var, command=self._save_settings, anchor="w",
+                           bg=PAL["primary"], fg=PAL["on_primary"], activebackground=PAL["primary"],
+                           activeforeground=PAL["on_primary"], selectcolor=PAL["primary_lo"], highlightthickness=0,
+                           bd=0, font=("Segoe UI", 9), cursor="hand2").pack(anchor="w", fill="x", pady=1)
+        self.hint_var = tk.StringVar()
+        self.hint_lbl = tk.Label(body, textvariable=self.hint_var, bg=PAL["chip_bg"], fg=PAL["ink2"],
+                                 font=("Segoe UI", 9), wraplength=260, justify="center", padx=8, pady=5)
+        self.again_btn = ttk.Button(body, text=tr("Medir de novo"), command=self.start)
+        self._layout()
+        self._place()
+        self._tick()
+
+    # ------------------------------------------------------------ configuração guardada
+    def settings(self):
+        t = self.app.cfg.setdefault("timer", {})
+        return t.setdefault("prog" if self.prog else "simple", {})
+
+    @staticmethod
+    def _num(var, default, lo, hi):
+        try:
+            v = float(str(var.get()).replace(",", ".").strip())
+        except ValueError:
+            return default
+        v = min(max(v, lo), hi)
+        return int(v) if v.is_integer() else v
+
+    def _save_settings(self):
+        st = self.settings()
+        st["on_top"] = self.on_top.get()
+        if self.prog:
+            st["sound"] = self.sound.get()
+            st["cond"] = self.cond
+            st["every"] = self._num(self.every_var, 50, 10, 60000)
+            st["limit"] = self._num(self.limit_var, 20, 0, 86400)
+        save_config(self.app.cfg)
+        if self.state_ == "running":           # mudou a caixa enquanto conta: mostra ou esconde já
+            if self.on_top.get():
+                self._show()
+            else:
+                self.withdraw()
+
+    def _build_prog(self, f, st):
+        try:
+            cond = normalize_cond(st.get("cond") or {})
+        except ValueError:
+            cond = normalize_cond({})
+        self.cond = cond
+        self.conds = {cond_kind(cond): cond}
+        r1 = tk.Frame(f, bg=PAL["bg"])
+        r1.pack(anchor="w")
+        ttk.Label(r1, text=tr("Terminar quando:")).pack(side="left")
+        self.kind_var = tk.StringVar(value=tr(COND_KIND_LABELS[cond_kind(cond)]))
+        kc = ttk.Combobox(r1, textvariable=self.kind_var, state="readonly", width=22,
+                          values=[tr(COND_KIND_LABELS[k]) for k in COND_KINDS])
+        kc.pack(side="left", padx=(6, 0))
+        kc.bind("<<ComboboxSelected>>", lambda e: self._kind_changed())
+        ttk.Button(f, text=tr("Editar condição"), command=self._edit_cond).pack(anchor="w", pady=(6, 0))
+        self.cond_text = tk.StringVar(value=cond_summary(cond))
+        tk.Label(f, textvariable=self.cond_text, bg=PAL["bg"], fg=PAL["ink2"], font=("Segoe UI", 9), wraplength=300,
+                 justify="left").pack(anchor="w", pady=(4, 0))
+        self.every_var = tk.StringVar(value=str(st.get("every", 50)))
+        self.limit_var = tk.StringVar(value=str(st.get("limit", 20)))
+        for label, var, unit, lo, hi, inc in ((tr("Checar a cada"), self.every_var, tr("ms"), 10, 60000, 10),
+                                              (tr("Tempo máximo"), self.limit_var, tr("s (0 = sem limite)"), 0, 86400, 5)):
+            r = tk.Frame(f, bg=PAL["bg"])
+            r.pack(anchor="w", pady=(6, 0))
+            ttk.Label(r, text=label).pack(side="left")
+            sp = ttk.Spinbox(r, textvariable=var, from_=lo, to=hi, increment=inc, width=7, command=self._save_settings)
+            sp.pack(side="left", padx=6)
+            sp.bind("<FocusOut>", lambda e: self._save_settings())
+            sp.bind("<Return>", lambda e: self._save_settings())
+            ttk.Label(r, text=unit, foreground=PAL["muted"]).pack(side="left")
+
+    def _kind_changed(self):
+        kind = next((k for k in COND_KINDS if tr(COND_KIND_LABELS[k]) == self.kind_var.get()), "image")
+        if kind not in self.conds:
+            self.conds[kind] = normalize_cond({"kind": kind})
+        self.cond = self.conds[kind]
+        self.cond_text.set(cond_summary(self.cond))
+        self._save_settings()
+        self._edit_cond()
+
+    def _edit_cond(self):
+        if self.state_ == "running":
+            return
+        names = sorted({n for m in self.app.lib.macros.values() for n in macro_var_names(m["steps"])}, key=str.lower)
+        self.attributes("-topmost", False)          # a janela da condição tem que ficar na frente desta
+        try:
+            res = open_cond_dialog(self.app, self.cond, var_names=names)
+        finally:
+            if self.winfo_exists():
+                self.attributes("-topmost", True)
+        if res is not None and self.winfo_exists():
+            self.cond = self.conds[cond_kind(res)] = res
+            self.kind_var.set(tr(COND_KIND_LABELS[cond_kind(res)]))
+            self.cond_text.set(cond_summary(res))
+            self.status_var.set("")
+            self._save_settings()
+            self._layout()
+
+    # ------------------------------------------------------------ janela
+    def _set_noactivate(self, on):
+        """Com WS_EX_NOACTIVATE a janela aparece e recebe cliques sem tirar o foco do jogo."""
+        if self._noact == on:
+            return
+        try:
+            self.update_idletasks()
+            hwnd = _u32.GetAncestor(wintypes.HWND(self.winfo_id()), 2)
+            ex = _u32.GetWindowLongW(hwnd, -20)
+            _u32.SetWindowLongW(hwnd, -20, (ex | WS_EX_NOACTIVATE) if on else (ex & ~WS_EX_NOACTIVATE))
+            self._noact = on
+        except Exception:
+            log_exception("cronômetro: janela sem foco")
+
+    def _show(self, activate=False):
+        self._set_noactivate(not activate)
+        self.attributes("-topmost", True)
+        self.deiconify()
+        self.lift()
+
+    def _place(self):
+        self.update_idletasks()
+        pos = self.settings().get("pos")
+        w, h = max(self.winfo_reqwidth(), 200), max(self.winfo_reqheight(), 100)
+        if (isinstance(pos, list) and len(pos) == 2 and all(isinstance(v, int) for v in pos)
+                and geometry_on_screen(f"{w}x{h}+{pos[0]}+{pos[1]}")):
+            x, y = pos
+        else:
+            x, y = self.winfo_screenwidth() - w - 40, 80
+        self.geometry(f"+{x}+{y}")
+
+    def _drag_start(self, e):
+        self._drag_xy = (e.x_root - self.winfo_x(), e.y_root - self.winfo_y())
+
+    def _drag(self, e):
+        if self._drag_xy:
+            self.geometry(f"+{e.x_root - self._drag_xy[0]}+{e.y_root - self._drag_xy[1]}")
+
+    def _save_pos(self):
+        self._drag_xy = None
+        try:
+            self.settings()["pos"] = [self.winfo_x(), self.winfo_y()]
+            save_config(self.app.cfg)
+        except tk.TclError:
+            pass
+
+    def _layout(self):
+        for w in (self.time_lbl, self.result_lbl, self.status_lbl, self.cfg_frame, self.opts, self.hint_lbl,
+                  self.again_btn):
+            w.pack_forget()
+        st = self.state_
+        if self.prog:
+            self.hint_var.set(tr("{hk} inicia · de novo cancela", hk=self.app.hk_name("timer_prog")))
+            if st == "running":
+                self.time_lbl.pack(fill="x")
+                self.status_var.set(tr("Esperando: {c}", c=cond_summary(self.cond)))
+                self.status_lbl.configure(bg=PAL["bg"], fg=PAL["muted"])
+                self.status_lbl.pack(fill="x")
+                self.hint_lbl.pack(fill="x", pady=(10, 0))
+            elif st in ("done", "limit", "cancel"):
+                self.result_lbl.pack(fill="x")
+                if st == "cancel":
+                    self.status_var.set(tr("Cancelado"))
+                    self.status_lbl.configure(bg=PAL["bg"], fg=PAL["muted"])
+                    self.status_lbl.pack(fill="x", pady=(4, 0))
+                self.again_btn.pack(pady=(10, 0))
+            else:
+                self.cfg_frame.pack(fill="x")
+                self.opts.pack(fill="x", pady=(10, 0))
+                if self.status_var.get():
+                    self.status_lbl.configure(bg=PAL["bad_bg"], fg=PAL["bad_ink"])
+                    self.status_lbl.pack(fill="x", pady=(10, 0))
+                self.hint_lbl.pack(fill="x", pady=(10, 0))
+        else:
+            self.hint_var.set(tr("{hk} inicia. Aperte de novo para encerrar e mais uma vez para medir de novo.",
+                                 hk=self.app.hk_name("timer")))
+            (self.result_lbl if st == "stopped" else self.time_lbl).pack(fill="x")
+            self.opts.pack(fill="x", pady=(10, 0))
+            self.hint_lbl.pack(fill="x", pady=(10, 0))
+
+    # ------------------------------------------------------------ cronômetro
+    def open_config(self):
+        """Programado, 1º atalho: mostra a configuração (dá para digitar, então esta janela pode pegar o foco)."""
+        self.state_ = "config"
+        self._layout()
+        self._show(activate=True)
+
+    def hotkey(self):
+        if self.state_ == "running":
+            if self.prog:
+                self.finish("cancel", time.perf_counter() - self.t0)
+            else:
+                self.stop()
+        else:
+            self.start()
+
+    def start(self):
+        if self.prog:
+            self._save_settings()
+            if not cond_ready(self.cond):
+                self.status_var.set(tr("Escolha a condição primeiro (Editar condição)."))
+                self.state_ = "config"
+                self._layout()
+                self._show(activate=True)
+                return
+            self.status_var.set("")
+        self.outcome = None
+        self.t0 = time.perf_counter()
+        self.state_ = "running"
+        self.time_var.set(fmt_timer(0))
+        self._layout()
+        if self.prog:
+            self.stop_ev = threading.Event()
+            every = self._num(self.every_var, 50, 10, 60000) / 1000.0
+            limit = float(self._num(self.limit_var, 20, 0, 86400))
+            threading.Thread(target=self._watch, args=(self.stop_ev, dict(self.cond), every, limit, self.t0),
+                             name="cronometro", daemon=True).start()
+        if self.on_top.get():
+            self._show()
+        else:
+            self.withdraw()
+
+    def _watch(self, ev, cond, every, limit, t0):
+        """Thread do programado: checa a condição a cada "every" s até dar verdadeiro ou passar o limite."""
+        nxt = t0
+        while not ev.is_set():
+            t = time.perf_counter()
+            try:
+                ok = eval_cond(cond, screen_colors, getattr(self.app, "live_vars", None) or {}, OCR.read_region)[0]
+            except Exception:
+                log_exception("cronômetro programado")
+                ok = False
+            if ev.is_set():
+                return
+            if ok:
+                self.outcome = ("done", t - t0)
+                return
+            now = time.perf_counter()
+            if limit and now - t0 >= limit:
+                self.outcome = ("limit", limit)
+                return
+            nxt = max(nxt + every, now)
+            wait = nxt - now
+            if limit:
+                wait = min(wait, max(0.0, t0 + limit - now))
+            ev.wait(wait)
+
+    def stop(self):
+        """Simples: encerra e mostra o tempo no bloco verde."""
+        self.state_ = "stopped"
+        self.time_var.set(fmt_timer(time.perf_counter() - self.t0))
+        self.result_lbl.configure(bg=PAL["ok_bg"], fg=PAL["ok_ink"])
+        self._layout()
+        self._show()
+
+    def finish(self, how, secs):
+        """Programado: done = a condição aconteceu (verde), limit = tempo máximo (vermelho), cancel (cinza)."""
+        if self.stop_ev is not None:
+            self.stop_ev.set()
+        self.state_ = how
+        self.time_var.set(fmt_timer(secs))
+        bg, fg = {"done": (PAL["ok_bg"], PAL["ok_ink"]), "limit": (PAL["bad_bg"], PAL["bad_ink"])}.get(
+            how, (PAL["chip_bg"], PAL["ink2"]))
+        self.result_lbl.configure(bg=bg, fg=fg)
+        self._layout()
+        self._show()
+        if how != "cancel" and self.sound.get():
+            beep("done", True)
+
+    def _tick(self):
+        if not self.winfo_exists():
+            return
+        if self.state_ == "running":
+            if self.prog and self.outcome:
+                self.finish(*self.outcome)
+            else:
+                self.time_var.set(fmt_timer(time.perf_counter() - self.t0))
+        self.after(31, self._tick)
+
+    def close(self):
+        if self.stop_ev is not None:
+            self.stop_ev.set()
+        self._save_pos()
+        self.app.timers.pop(self.kind, None)
+        self.destroy()
+
+
 class VarsWindow(tk.Toplevel):
     """Variáveis da macro selecionada (ou da que está tocando) com o valor atual. Fica por cima das outras
     janelas e atualiza ao vivo; depois da reprodução, mostra os valores do fim."""
@@ -6534,14 +6942,13 @@ class OptionsDialog(Modal):
             ttk.Button(f, text=tr("Alterar"), command=lambda a=action, w=e: self._hk_start(a, w)).grid(
                 row=row, column=2, sticky="w", pady=3)
         n = len(HOTKEY_ACTIONS)
-        ttk.Button(f, text=tr("Restaurar padrão ({keys})", keys=" / ".join(
-            hotkey_name(normalize_hotkey(DEFAULT_HOTKEYS[a])) for a, _ in HOTKEY_ACTIONS)),
-                   command=self._hk_defaults).grid(row=n + 1, column=0, columnspan=3, sticky="w", pady=(10, 0))
+        ttk.Button(f, text=tr("Restaurar padrão"), command=self._hk_defaults).grid(row=n + 1, column=0, columnspan=3, sticky="w", pady=(10, 0))
         ttk.Label(f, foreground=PAL["muted"], justify="left", text=(
             tr("Valem com o app aberto, mesmo em outra janela (se \"Atalhos globais ligados\" estiver marcado).\n"
             "Gravar: enquanto o app está parado, essa tecla não chega aos outros programas.\n"
             "Salvar e Descartar: só são capturadas durante a gravação.\n"
             "Interromper: só é capturado durante a reprodução (funciona mesmo com \"Atalhos globais\" desmarcado).\n"
+            "Cronômetros: valem com o app parado ou reproduzindo uma macro (na gravação, não).\n"
             "Teclado numérico: funciona com o Num Lock ligado ou desligado.\n"
             "Não podem ser usados: F1–F12 sozinhas (macros). Esc sozinho, só no Interromper.")
         )).grid(row=n + 2, column=0, columnspan=3, sticky="w", pady=(12, 0))
@@ -7527,6 +7934,7 @@ class App:
         self.current_id = None
         self.undo = {}
         self.redo = {}
+        self.timers = {}               # janelas dos cronômetros abertas ("timer", "timer_prog")
         self._move_burst = None       # agrupa no Desfazer os ↑/↓ seguidos (segurar o botão)
         self._hold_job = None
         self._lib_drag = None
@@ -7972,7 +8380,7 @@ class App:
     # ------------------------------------------------------------ helpers
     def _report_exception(self, exc, val, tb):
         log_exception("interface")
-        messagebox.showerror(APP_NAME, tr("Ocorreu um erro: {val}\n\nDetalhes em errors.log.", val=val))
+        messagebox.showerror(APP_NAME, tr("Ocorreu um erro: {val}\n\nDetalhes em txt\\errors.log.", val=val))
 
     def _cur(self):
         return self.lib.macros.get(self.current_id) if self.current_id else None
@@ -8128,6 +8536,8 @@ class App:
                     beep("discard", self.cfg["beep"])
         elif kind == "play_done":
             self._on_play_done(msg[1], msg[2])
+        elif kind == "timer":
+            self.timer_hotkey(msg[1])
         elif kind == "vars":
             self.live_vars = msg[1]
             w = getattr(self, "vars_win", None)
@@ -10083,6 +10493,19 @@ class App:
         except Exception:
             log_exception("reiniciar")
 
+    def timer_hotkey(self, kind):
+        """Ctrl+Alt+T (simples): abre e começa; de novo encerra; de novo mede outra vez.
+        Ctrl+Alt+Y (programado): abre a configuração; de novo começa; contando, cancela."""
+        w = self.timers.get(kind)
+        if w is None or not w.winfo_exists():
+            w = self.timers[kind] = TimerWindow(self, kind)
+            if kind == "timer":
+                w.start()
+            else:
+                w.open_config()
+            return
+        w.hotkey()
+
     def show_vars(self):
         """Janela Variáveis: o valor de cada variável da macro, ao vivo durante a reprodução."""
         w = getattr(self, "vars_win", None)
@@ -10138,6 +10561,11 @@ class App:
             if not messagebox.askyesno(APP_NAME, tr("Há uma gravação em andamento. Fechar e descartar?")):
                 return
         self.hooks.end_recording()
+        for w in list(self.timers.values()):
+            try:
+                w.close()
+            except tk.TclError:
+                pass
         if self.player:
             self.player.stop_event.set()
             self.player.join(2)
@@ -10348,7 +10776,7 @@ def main():
         set_data_dir(args[args.index("--data") + 1])
     if "--selftest" in args:
         selftest_dir = args[args.index("--selftest") + 1]
-    migrate_old_names(os.path.dirname(CONFIG_PATH))
+    migrate_old_names(DATA_ROOT)
     set_language(load_config()["lang"])
     if "--ddocr-check" in args:          # diagnóstico sem janela: o DDOCR carrega neste PC?
         ddocr_check(args[args.index("--ddocr-check") + 1])
@@ -10376,7 +10804,7 @@ def main():
         root.mainloop()
     except Exception:
         log_exception("inicialização")
-        messagebox.showerror(APP_NAME, tr("Erro ao iniciar. Detalhes em errors.log."))
+        messagebox.showerror(APP_NAME, tr("Erro ao iniciar. Detalhes em txt\\errors.log."))
         raise
 
 

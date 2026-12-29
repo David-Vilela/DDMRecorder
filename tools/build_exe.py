@@ -1,32 +1,45 @@
-r"""Monta o DDMRecorder.exe e a extensão DDOCR.
+r"""Monta o DDMRecorder.exe e a extensão DDOCR, na pasta principal do projeto (onde você usa o app).
 
-Uso (na pasta do projeto):  py -3 tools\build_exe.py
+Uso (na pasta do projeto):  py -3.14 tools\build_exe.py
 
-Resultado:
-  exe\                      DDMRecorder.exe + _internal\ (Python), lang\, icon\, docs\, sounds\
-  exe\ddocr\                extensão DDOCR (o .exe funciona sem ela; sem ela não lê a tela):
-      tesseract\            só as DLLs que o libtesseract-5.dll usa (do Tesseract instalado no Windows), sem a
-                            informação de depuração (o libtesseract cai de ~101 MB para ~3 MB)
-      tessdata\             eng e por (de ddocr\tessdata do projeto)
-      python\               numpy (o .exe carrega daqui; ele NÃO vai dentro do .exe)
-      profiles\             perfis do DDOCR (o que o usuário ensina; começa vazia)
-      licenses\             licenças do Tesseract e do numpy
-  exe\ddocr_packages.json    tamanho de cada pacote (o aviso de download mostra "~xx MB")
-  pacotes_github\           ddocr-base.zip, ddocr-eng.zip, ddocr-por.zip (para subir no GitHub Releases)
+O build troca SÓ o que ele gera (lista GENERATED abaixo). Nunca mexe em macros, config.json, errors.log,
+ddocr\profiles, ddocr\tessdata, lang, docs, icon, sounds nem no código (code\).
 
-Precisa: Python 3.14 com numpy e PyInstaller (py -3 -m pip install --user pyinstaller) e o Tesseract-OCR
-(UB Mannheim) instalado em C:\Program Files\Tesseract-OCR. Sem o PyInstaller, monta só a pasta ddocr e os
-pacotes. A pasta exe é apagada e refeita a cada build (macros e config de teste lá dentro se perdem).
+Gera:
+  DDMRecorder.exe + _internal\   o programa (Python vai dentro de _internal)
+  licenses\                       LICENSE.txt (a GPL-3.0) e as licenças do que vai dentro do .exe
+  ddocr\tesseract\                só as DLLs que o libtesseract-5.dll usa (do Tesseract instalado no Windows),
+                                  sem a informação de depuração (o libtesseract cai de ~101 MB para ~3 MB)
+  ddocr\python\                   numpy (o .exe carrega daqui; ele NÃO vai dentro do .exe)
+  ddocr\licenses\                 licenças do Tesseract e do numpy
+  ddocr\packages.json             tamanho de cada pacote (o aviso de download mostra "~xx MB")
+  Github\pacotes_github\          ddocr-base.zip, ddocr-eng.zip, ddocr-por.zip (para o GitHub Releases)
+Usa (não muda): code\DDMRecorder.pyw, ddocr\tessdata (eng, por), icon\ddmr.ico, Github\LICENSE, tools\*.txt.
+
+Precisa: Python 3.14 com numpy e PyInstaller (py -3.14 -m pip install --user pyinstaller) e o Tesseract-OCR
+(UB Mannheim) instalado em C:\Program Files\Tesseract-OCR. Feche o DDMRecorder antes de rodar.
 """
 import json, os, re, shutil, struct, subprocess, sys, tempfile, zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SCRIPT = os.path.join(ROOT, "DDMRecorder.pyw")
-OUT = os.path.join(ROOT, "exe")
-DDOCR = os.path.join(OUT, "ddocr")
-PKG = os.path.join(ROOT, "pacotes_github")
+SCRIPT = os.path.join(ROOT, "code", "DDMRecorder.pyw")
+OUT = ROOT                                    # o .exe fica na pasta principal
+DDOCR = os.path.join(ROOT, "ddocr")
+PKG = os.path.join(ROOT, "Github", "pacotes_github")
 TESS = os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "Tesseract-OCR")
 LANGS = ("eng", "por")
+GENERATED = ("DDMRecorder.exe", "_internal", "licenses", os.path.join("ddocr", "packages.json"),
+             os.path.join("ddocr", "tesseract"), os.path.join("ddocr", "python"), os.path.join("ddocr", "licenses"))
+OLD_PLACES = ("LICENSE.txt", "ddocr_packages.json")     # onde builds antigos punham; o build novo apaga
+
+
+def remove_generated(rels):
+    for rel in rels:
+        p = os.path.join(OUT, rel)
+        if os.path.isdir(p):
+            shutil.rmtree(p)
+        elif os.path.exists(p):
+            os.remove(p)
 
 
 def pe_imports(path):
@@ -137,21 +150,21 @@ def copytree_clean(src, dst):
 
 def build_ddocr():
     import numpy
-    shutil.rmtree(DDOCR, ignore_errors=True)
+    remove_generated([os.path.join("ddocr", d) for d in ("tesseract", "python", "licenses")])
     os.makedirs(os.path.join(DDOCR, "tesseract"))
     saved = 0
     for f in tesseract_dlls():
         shutil.copy2(os.path.join(TESS, f), os.path.join(DDOCR, "tesseract", f))
         saved += strip_debug(os.path.join(DDOCR, "tesseract", f))
     print(f"depuração tirada das DLLs: {saved / 1e6:.1f} MB")
-    os.makedirs(os.path.join(DDOCR, "tessdata"))
-    for lang in LANGS:
-        shutil.copy2(os.path.join(ROOT, "ddocr", "tessdata", lang + ".traineddata"), os.path.join(DDOCR, "tessdata"))
+    for lang in LANGS:                             # ddocr\tessdata é do projeto: só confere
+        if not os.path.isfile(os.path.join(DDOCR, "tessdata", lang + ".traineddata")):
+            raise SystemExit(f"Falta ddocr\\tessdata\\{lang}.traineddata")
     site = os.path.dirname(os.path.dirname(numpy.__file__))
     copytree_clean(os.path.join(site, "numpy"), os.path.join(DDOCR, "python", "numpy"))
     if os.path.isdir(os.path.join(site, "numpy.libs")):
         shutil.copytree(os.path.join(site, "numpy.libs"), os.path.join(DDOCR, "python", "numpy.libs"))
-    os.makedirs(os.path.join(DDOCR, "profiles"))
+    os.makedirs(os.path.join(DDOCR, "profiles"), exist_ok=True)
     lic = os.path.join(DDOCR, "licenses")
     os.makedirs(os.path.join(lic, "tesseract")); os.makedirs(os.path.join(lic, "numpy"))
     for f in ("LICENSE", "AUTHORS"):
@@ -189,8 +202,9 @@ def build_packages():
     sizes = {"base": zip_dir(os.path.join(PKG, "ddocr-base.zip"), ["tesseract", "python", "licenses"])}
     for lang in LANGS:
         sizes[lang] = zip_dir(os.path.join(PKG, f"ddocr-{lang}.zip"), [os.path.join("tessdata", lang + ".traineddata")])
-    with open(os.path.join(OUT, "ddocr_packages.json"), "w", encoding="utf-8") as f:
+    with open(os.path.join(DDOCR, "packages.json"), "w", encoding="utf-8") as f:
         json.dump(sizes, f, indent=1)
+    remove_generated(["ddocr_packages.json"])                # lugar antigo
     for k, v in sizes.items():
         print(f"pacote {k}: {v / 1e6:.1f} MB")
 
@@ -244,6 +258,7 @@ def build_exe():
     subprocess.check_call([sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean",
                            "--distpath", os.path.join(work, "dist"), "--workpath", os.path.join(work, "build"), spec])
     dist = os.path.join(work, "dist", "DDMRecorder")
+    remove_generated(("DDMRecorder.exe", "_internal", "LICENSE.txt", "licenses"))
     for name in os.listdir(dist):
         src, dst = os.path.join(dist, name), os.path.join(OUT, name)
         (shutil.copytree if os.path.isdir(src) else shutil.copy2)(src, dst)
@@ -251,7 +266,8 @@ def build_exe():
     # licenças do que vai dentro do .exe (Python, Tcl/Tk, PyInstaller...)
     lic = os.path.join(OUT, "licenses")
     os.makedirs(lic, exist_ok=True)
-    shutil.copy2(os.path.join(ROOT, "Github", "LICENSE"), os.path.join(OUT, "LICENSE.txt"))   # a GPL-3.0
+    gpl = os.path.join(ROOT, "Github", "LICENSE")          # no repositório do GitHub ela fica em LICENSE
+    shutil.copy2(gpl if os.path.isfile(gpl) else os.path.join(ROOT, "LICENSE"), os.path.join(lic, "LICENSE.txt"))
     shutil.copy2(os.path.join(ROOT, "tools", "THIRD_PARTY_NOTICES_APP.txt"), os.path.join(lic, "THIRD_PARTY_NOTICES.txt"))
     py_lic = os.path.join(sys.base_prefix, "LICENSE.txt")
     if os.path.isfile(py_lic):
@@ -263,25 +279,23 @@ def build_exe():
     return True
 
 
-def copy_resources():
-    shutil.copytree(os.path.join(ROOT, "lang"), os.path.join(OUT, "lang"))
-    os.makedirs(os.path.join(OUT, "icon"))
-    shutil.copy2(os.path.join(ROOT, "icon", "ddmr.ico"), os.path.join(OUT, "icon"))
-    os.makedirs(os.path.join(OUT, "docs"))
-    for f in ("tutorial.html", "tutorial.pt.html"):
-        shutil.copy2(os.path.join(ROOT, "docs", f), os.path.join(OUT, "docs"))
-    shutil.copytree(os.path.join(ROOT, "docs", "img"), os.path.join(OUT, "docs", "img"))
-    shutil.copytree(os.path.join(ROOT, "sounds"), os.path.join(OUT, "sounds"))
+def exe_running():
+    """O DDMRecorder.exe desta pasta está aberto? (aí não dá para trocar o _internal)"""
+    try:
+        out = subprocess.run(["tasklist", "/FI", "IMAGENAME eq DDMRecorder.exe", "/FO", "CSV", "/NH"],
+                             capture_output=True, timeout=20).stdout or b""
+        return b"DDMRecorder.exe" in out
+    except (OSError, subprocess.SubprocessError):
+        return False
 
 
 def main():
-    if os.path.isdir(OUT):
-        shutil.rmtree(OUT)
-    os.makedirs(OUT)
+    if exe_running():
+        raise SystemExit("Feche o DDMRecorder antes do build (o .exe aberto não deixa trocar os arquivos).")
     build_ddocr()
     build_packages()
-    copy_resources()
     build_exe()
+    remove_generated(OLD_PLACES)
 
 
 if __name__ == "__main__":
