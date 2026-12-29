@@ -1,0 +1,4 @@
+# Vira o .gitattributes do repositório (o montar_repo.py copia).
+# O GitHub mostra no cartão do projeto só a linguagem com mais bytes. As telas em Rust ficam fora dessa
+# conta, para o Python (a versão principal) aparecer primeiro. As duas continuam na barra "Languages".
+rust/src/ui/** linguist-detectable=false
